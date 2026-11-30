@@ -124,9 +124,9 @@ expect "StopFailure gives done" t:0 " D"
 
 echo "# icon colours"
 setup
-expect "idle is orange" t:0 " #[fg=colour208]I#[fg=default]" colour
+expect "idle is white" t:0 " #[fg=white]I#[fg=default]" colour
 st %0 working
-expect "working is blue" t:0 " #[fg=blue]W#[fg=default]" colour
+expect "working is orange" t:0 " #[fg=colour208]W#[fg=default]" colour
 st %0 needs-input
 expect "needs-input is red" t:0 " #[fg=red]N#[fg=default]" colour
 st %0 'done'
@@ -254,8 +254,9 @@ assert "outside tmux it exits 0 silently" test "$?:$out" = "0:"
 
 echo "# plugin load"
 setup glyphs
-assert "default idle icon is nf-md-robot" test "$(tm show -gv @bird_claude_tmux_icon_idle)" = $'\xf3\xb0\x9a\xa9'
-assert "default done icon is nf-fa-check_circle" test "$(tm show -gv @bird_claude_tmux_icon_done)" = $'\xef\x81\x98'
+for s in idle working needs_input done; do
+  assert "default $s icon is a dot" test "$(tm show -gv @bird_claude_tmux_icon_$s)" = ●
+done
 tm set -g @bird_claude_tmux_icon_idle X
 load
 expect "a reload keeps user icons" t:0 " X"
@@ -449,9 +450,9 @@ status_is() {
 # The segment: a round left cap, the icon on the colour, then the text part.
 pill() { printf '#[fg=%s]#[bg=default]\xee\x82\xb6#[fg=black]#[bg=%s]%s #[%s] claude #[default] ' "$1" "$1" "$2" "${3:-default}"; }
 wait=$(pill red N)
-status_is "idle is the orange idle icon" t: "$(pill colour208 I)"
+status_is "idle is the white idle icon" t: "$(pill white I)"
 st %0 working
-status_is "working is the blue working icon" t: "$(pill blue W)"
+status_is "working is the orange working icon" t: "$(pill colour208 W)"
 st %0 'done'
 status_is "done is the green done icon" t: "$(pill green D)"
 st %0 needs-input
@@ -467,29 +468,11 @@ tm new-session -d -s u "$claude"
 tm new-session -d -s v "$plain"
 runs_claude %2
 st %2 needs-input
-status_is "another session's pane doesn't count" t: "$(pill colour208 I)"
+status_is "another session's pane doesn't count" t: "$(pill white I)"
 status_is "in that session it does" u: "$wait"
 status_is "a session without Claude shows nothing" v: ""
 tm set -g @thm_peach '#fab387' \; set -g @bird_claude_tmux_status_text_style 'fg=#{@thm_peach},bg=blue'
 status_is "the text style may hold a comma and a format" u: "$(pill red N 'fg=#fab387,bg=blue')"
-
-echo "# needs-input message"
-setup
-for w in 1 2 3; do tm new-window -d -t "t:$w" "$claude"; done
-attach
-shown() { grep -ac "Claude needs input in t:$1" "$tmp/client.log"; }
-ev %1 PermissionRequest '"tool_name":"Bash"'
-for _ in {1..50}; do [[ $(shown 1) != 0 ]] && break; sleep 0.02; done
-assert "a pane you don't look at shows the message" test "$(shown 1)" != 0
-assert "with the tool name" grep -aq 'Claude needs input in t:1 .*(Bash)' "$tmp/client.log"
-ev %0 PermissionRequest '"tool_name":"Bash"'
-st %2 needs-input
-ev %2 Notification '"notification_type":"permission_prompt"'
-ev %3 Stop
-settle
-assert "not for the pane you look at" test "$(shown 0)" = 0
-assert "not again while the pane already needs input" test "$(shown 2)" = 0
-assert "not for done" test "$(shown 3)" = 0
 
 echo "# panes for Claude"
 setup

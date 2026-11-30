@@ -62,7 +62,8 @@ New session: read [Handoff](#handoff) at the end first.
    Claude plugin is named `bird-claude-tmux`, because Claude Code reserves
    names starting with `claude-`. The key table is on `prefix A` for now (you
    may change it later).
-7. Icons are Nerd Font glyphs.
+7. Icons are a dot (`●`, U+25CF) for every state; the colour tells them
+   apart (decision 25).
 8. Fork variants: split right, new window, and a floating pane. No split
    below and no popup for now.
 9. Forks are named `<window>-fork`. An existing `-fork` suffix is stripped
@@ -84,9 +85,8 @@ New session: read [Handoff](#handoff) at the end first.
     (decision 2), on that state's colour (decision 25). Built like
     catppuccin's modules: a round left cap (U+E0B6), the icon on the colour,
     then a text part (`claude` by default).
-16. When a pane changes into `needs-input` and you are not looking at it, a
-    status-line message shows for 4 s: `Claude needs input in
-    <session>:<window> <name> (<tool>)`. Never for `done`.
+16. No status-line message when a pane needs input. It covered the one-line
+    status bar for 4 s (or until a key press) and so hid the red dot.
 17. The picker lists the Claude panes of the current session only (changes
     decision 11).
 18. Claude can open a pane that runs a command, through a skill `pane` in the
@@ -108,7 +108,7 @@ New session: read [Handoff](#handoff) at the end first.
     `Bash(*word*)` rules sit next to the prefix rules for that
     (linux-distro-settings PR #8).
 25. Fixed state colours for the window icons and the status segment:
-    needs-input red, done green, working blue, idle orange (`colour208`). No
+    needs-input red, done green, working orange (`colour208`), idle white. No
     options; `@bird_claude_tmux_color_ok` and `_color_wait` are gone. The window
     icon ends with `#[fg=default]`, so text after it keeps catppuccin's colour.
 
@@ -238,16 +238,8 @@ window text. At render time, `#{P:...}` loops over the window's panes:
 This needs no recompute script, and `join-pane`, `break-pane` and `kill-pane`
 (your `prefix M`) are handled for free.
 
-Default icons are Nerd Font glyphs and can be changed:
-
-| State | Glyph | Nerd Font name | Codepoint |
-|---|---|---|---|
-| idle | `󰚩` | `nf-md-robot` | U+F06A9 |
-| working | `` | `nf-fa-hourglass_half` | U+F252 |
-| needs-input | `` | `nf-fa-question_circle` | U+F059 |
-| done | `` | `nf-fa-check_circle` | U+F058 |
-
-Phase 1 checks that they render in Alacritty with your font.
+Default icons are a dot (`●`, U+25CF) for every state, coloured per
+decision 25, and can be changed.
 
 ### tmux side (`claude-tmux.tmux`)
 
@@ -367,11 +359,6 @@ Phase 1 checks that they render in Alacritty with your font.
 3. Status segment (decision 15): a format built like the window icon, with a
    `#{W:}` loop around the `#{P:}` loop. Colours are fixed per state
    (decision 25).
-4. Needs-input message (decision 16): `hook.sh` adds a nested
-   `if -F '#{!=:<state>,needs-input}' 'display-message ...'` before the state
-   write, so the three events of one wait (`PreToolUse`, `PermissionRequest`,
-   the 6 s notification) show it once. It goes to the most recently active
-   client and is skipped when a focused client shows the pane.
 
 Rejected:
 
@@ -620,6 +607,10 @@ Written 2026-11-22 for the next Claude session, updated 2026-11-23.
   is done in the worktree `.claude/worktrees/panes`, branch `worktree-panes`,
   with tests and an end-to-end run on a private server. Not tried live yet:
   that needs `claude plugin update` after the merge, or `--plugin-dir`.
+- 2026-11-30: state dots (decision 7, 25) and no needs-input message
+  (decision 16), PR #4. Measured on a private server with a pty client: the
+  message hid the red dot until it cleared; without it the dot is drawn in
+  ~12 ms.
 
 ## Design gap: closed (Phase 0, item 10)
 
