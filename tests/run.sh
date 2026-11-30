@@ -474,6 +474,57 @@ assert "not for the pane you look at" test "$(shown 0)" = 0
 assert "not again while the pane already needs input" test "$(shown 2)" = 0
 assert "not for done" test "$(shown 3)" = 0
 
+echo "# panes for Claude"
+setup
+tm set -g default-shell "$tmp/shell"
+# Runs pane.sh as Claude's Bash tool in %0 would, from the project directory.
+pane() { (cd "$tmp/proj" && TMUX="$sockpath,0,0" TMUX_PANE=%0 bash "$root/scripts/pane.sh" "$@"); }
+geo() { tm display -p -t "$1" "#{$2}"; }
+assert "outside tmux it fails with a message" test "$(env -u TMUX -u TMUX_PANE bash "$root/scripts/pane.sh" open true 2>&1)" = "pane.sh: not in tmux"
+w0=$(geo %0 pane_width)
+a=$(pane open 'echo first-out; sleep 1000')
+assert "open prints the new pane id" grep -qE '^%[0-9]+$' <<<"$a"
+assert "split: focus stays on Claude" test "$(geo t:0 pane_id)" = %0
+assert "split: the pane sits right of Claude" test "$(geo "$a" 'e|>:#{pane_left},0')" = 1
+assert "split: tagged with Claude's pane" test "$(popt "$a" opened_by)" = %0
+assert "split: runs in Claude's directory" test "$(geo "$a" pane_current_path)" = "$(cd "$tmp/proj" && pwd -P)"
+w1=$(geo %0 pane_width)
+b=$(pane open 'sleep 1000')
+assert "a second pane stacks under the first" test "$(geo "$b" pane_left) $(geo "$b" 'e|>:#{pane_top},0')" = "$(geo "$a" pane_left) 1"
+tall=$(tm list-panes -t t:0 -f '#{!=:#{pane_id},%0}' -F '#{pane_height} #{pane_id}' | sort -n | tail -1)
+tall=${tall#* }
+c=$(pane open 'sleep 1000')
+assert "a third pane splits the tallest pane of the column" test "$(geo "$c" pane_top)" = "$(geo "$tall" 'e|+:#{pane_top},#{e|+:#{pane_height},1}')"
+assert "Claude's pane keeps its width" test "$(geo %0 pane_width)" = "$w1"
+assert "Claude's pane got narrower only once" test "$w1" -lt "$w0"
+for _ in {1..50}; do grep -q first-out <<<"$(pane read "$a")" && break; sleep 0.02; done
+assert "read shows the pane's screen" grep -q first-out <<<"$(pane read "$a")"
+assert "read with lines gives the last lines" test "$(pane read "$a" 1)" = first-out
+assert "read refuses a pane Claude didn't open" test "$(pane read %0 2>&1)" = "pane.sh: %0 is not a pane you opened"
+assert "read refuses a target that isn't a pane id" test "$(pane read t:0 2>&1)" = "pane.sh: not a pane id: t:0"
+pane close "$b"
+assert "close closes the pane" test -z "$(geo "$b" pane_id 2>/dev/null)"
+pane close %0 2>/dev/null
+assert "close refuses a pane Claude didn't open" test "$(geo %0 pane_id)" = %0
+d=$(pane open 'echo bye')
+settle
+assert "after the command exits the pane stays as a shell" test "$(geo "$d" pane_current_command)" = sh
+wn=$(pane open window 'sleep 1000')
+assert "window: a new window next to Claude's" test "$(geo "$wn" window_index)" = 1
+assert "window: focus stays on Claude's window" test "$(geo t: window_index)" = 0
+f=$(pane open float 'sleep 1000')
+assert "float: a floating pane" test "$(geo "$f" pane_floating_flag)" = 1
+assert "float: focus goes back to Claude" test "$(geo t:0 pane_id)" = %0
+e=$(pane open 'sleep 1000')
+assert "a floating pane is not part of the column" test "$(geo "$e" pane_floating_flag) $(geo "$e" pane_left)" = "0 $(geo "$a" pane_left)"
+attach
+opened() { grep -ac "Claude opened sleep 1000 in t:$1" "$tmp/client.log"; }
+pane open 'sleep 1000' >/dev/null
+pane open window 'sleep 1000' >/dev/null
+for _ in {1..50}; do [[ $(opened 1) != 0 ]] && break; sleep 0.02; done
+assert "a pane opened out of sight shows a message" test "$(opened 1)" != 0
+assert "not for a pane in the window you look at" test "$(opened 0)" = 0
+
 echo
 if ((fails)); then echo "$fails failed"; exit 1; fi
 echo "all passed"
