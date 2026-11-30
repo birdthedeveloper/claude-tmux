@@ -4,7 +4,8 @@ A TPM-installable tmux plugin that shows the state of Claude Code per window,
 plus fork helpers and one-way name sync (Claude → window). The same repo is
 also a Claude Code plugin that ships the hooks.
 
-Status: decisions made (see below), Phases 0 to 4 done. Next step: Phase 5.
+Status: Phases 0 to 4 done and merged to `master` (PR #1). Phase 6 (panes for
+Claude, decisions 18 to 24) done on branch `worktree-panes`.
 New session: read [Handoff](#handoff) at the end first.
 
 ## Context: what I found in your setup
@@ -88,6 +89,24 @@ New session: read [Handoff](#handoff) at the end first.
     <session>:<window> <name> (<tool>)`. Never for `done`.
 17. The picker lists the Claude panes of the current session only (changes
     decision 11).
+18. Claude can open a pane that runs a command, through a skill `pane` in the
+    Claude plugin and `scripts/pane.sh`. It never takes your focus.
+19. Placement: the first pane splits Claude's pane to the right, at 40%. Later
+    ones split the tallest pane of that column, so Claude's pane keeps its size.
+    `window` (next to Claude's window) and `float` only when you ask. Fixed, no
+    option.
+20. Claude opens a pane only when you ask, or offers one for an interactive
+    command it can't run in Bash.
+21. When the command exits, the pane becomes your interactive shell, like a
+    fork.
+22. `read` and `close` work only on panes this Claude opened. `open` tags them
+    with `@bird_claude_tmux_opened_by` set to Claude's pane id.
+23. When no focused client shows the new pane's window, the status line shows
+    `Claude opened <command> in <session>:<window>` for 4 s.
+24. Deny rules: the skill says your permission rules apply to pane commands.
+    Bash deny rules see only `pane.sh open ...`; in your settings,
+    `Bash(*word*)` rules sit next to the prefix rules for that
+    (linux-distro-settings PR #8).
 
 ## Goals and non-goals
 
@@ -360,6 +379,31 @@ Rejected:
   sessions or windows, with no filter and no preview. `choose-tree` has a
   preview but no fuzzy search.
 
+## Panes for Claude (decisions 18 to 24)
+
+- Why a pane and not a background shell: you see it, you can type into it
+  (logins, REPLs), and it outlives the Claude session.
+- `skills/pane/SKILL.md`: only its description is in Claude's context, the body
+  loads on use. You can also type `/bird-claude-tmux:pane <command>`; the
+  arguments arrive as `$ARGUMENTS`. The script path is
+  `${CLAUDE_PLUGIN_ROOT}/scripts/pane.sh`, which Claude Code fills in (checked).
+- `scripts/pane.sh`, run by Claude's Bash tool, which has `TMUX` and
+  `TMUX_PANE`:
+  - `open [split|window|float] <command>` prints the new pane id.
+  - `read <pane> [lines]` prints the screen, or the last lines with
+    scrollback (`capture-pane -J`).
+  - `close <pane>` runs `kill-pane`.
+- A script instead of plain tmux calls in the skill: the defaults hold every
+  time, and `tmux` in Claude's Bash tool is a zsh alias that exits 127.
+- The command runs as `<shell> -ic 'eval "$1"; exec "$0"' <shell> <command>`,
+  like fork.sh, in Claude's current directory. The tmux server starts it, so
+  it has your shell's environment, not Claude's.
+- Focus (tested in tmux 3.8): `split-window -d` and `new-window -d` keep it.
+  `new-pane` has no `-d`, so the same tmux call ends with `select-pane` back to
+  the window's active pane.
+- The owner tag is a pane option, so it survives `break-pane` and `join-pane`.
+- Never typing into a pane holds: a restart is `close` plus `open`.
+
 ## Repo layout
 
 ```
@@ -371,6 +415,8 @@ scripts/hook.sh                  hook dispatcher, writes pane options
 scripts/fork.sh                  fork into split / window / floating pane
 scripts/jump.sh                  jump to next attention pane
 scripts/picker.sh                fzf picker with pane / window preview
+scripts/pane.sh                  panes Claude opens, reads and closes
+skills/pane/SKILL.md             tells Claude how and when to use pane.sh
 tests/run.sh                     tests on a private tmux server
 README.md
 CLAUDE.md
@@ -460,6 +506,16 @@ window named `x-fork` names the fork `x-fork`.
 
 Merge to `master` and push (the repo is already public), then follow "Install
 in your setup".
+
+### Phase 6: panes for Claude
+
+- Spike: placement and focus on a private server, and `${CLAUDE_PLUGIN_ROOT}`
+  plus `$ARGUMENTS` in a plugin skill (with `claude -p --plugin-dir`).
+- `pane.sh`, the skill, and the tests in `tests/run.sh` (section "panes for
+  Claude"): placement, focus, tag, directory, read, close, refusals, shell
+  after exit, window, float, and the message.
+- End to end: a real Claude with `--plugin-dir`, pointed at a private tmux
+  server, opened, read and closed a pane through the skill.
 
 ## Install in your setup
 
@@ -556,6 +612,10 @@ Written 2026-11-22 for the next Claude session, updated 2026-11-23.
 - Decisions 15 to 17 (session segment, needs-input message, picker per session)
   were added after that and are implemented with tests. The message test reads
   what tmux draws to a pty client. Not tried live yet. Next: Phase 5.
+- 2026-11-30: PR #1 is merged. Phase 6 (panes for Claude, decisions 18 to 24)
+  is done in the worktree `.claude/worktrees/panes`, branch `worktree-panes`,
+  with tests and an end-to-end run on a private server. Not tried live yet:
+  that needs `claude plugin update` after the merge, or `--plugin-dir`.
 
 ## Design gap: closed (Phase 0, item 10)
 
