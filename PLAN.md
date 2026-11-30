@@ -80,8 +80,8 @@ New session: read [Handoff](#handoff) at the end first.
     stays `working`. Background shells (e.g. a dev server) don't count.
 15. A status segment for `status-right`, `#{E:@bird_claude_tmux_status}`, covers
     the current session. It is hidden without a Claude pane there. Otherwise it
-    shows the idle icon in green, or the needs-input icon in orange while any
-    Claude pane of the session needs input (`done` stays green). Built like
+    shows the icon of the most urgent state of the session's Claude panes
+    (decision 2), on that state's colour (decision 25). Built like
     catppuccin's modules: a round left cap (U+E0B6), the icon on the colour,
     then a text part (`claude` by default).
 16. When a pane changes into `needs-input` and you are not looking at it, a
@@ -107,6 +107,10 @@ New session: read [Handoff](#handoff) at the end first.
     Bash deny rules see only `pane.sh open ...`; in your settings,
     `Bash(*word*)` rules sit next to the prefix rules for that
     (linux-distro-settings PR #8).
+25. Fixed state colours for the window icons and the status segment:
+    needs-input red, done green, working blue, idle orange (`colour208`). No
+    options; `@bird_claude_tmux_color_ok` and `_color_wait` are gone. The window
+    icon ends with `#[fg=default]`, so text after it keeps catppuccin's colour.
 
 ## Goals and non-goals
 
@@ -266,7 +270,7 @@ Phase 1 checks that they render in Alacritty with your font.
 | `@bird_claude_tmux_picker_key` | `C` |
 | `@bird_claude_tmux_sync_title` | `on` |
 | `@bird_claude_tmux_process` | `claude` |
-| `@bird_claude_tmux_color_ok` / `_color_wait` / `_color_icon` | `green` / `colour208` / `black` |
+| `@bird_claude_tmux_color_icon` | `black` |
 | `@bird_claude_tmux_status_text` / `_status_text_style` | `claude` / `default` |
 
 ## Name sync: Claude → tmux window, with a manual lock
@@ -361,8 +365,8 @@ Phase 1 checks that they render in Alacritty with your font.
      switches the right client, window and pane). Esc closes the popup.
    - It only reads from panes, so the rule in `CLAUDE.md` holds.
 3. Status segment (decision 15): a format built like the window icon, with a
-   `#{W:}` loop around the `#{P:}` loop. Colours: `@bird_claude_tmux_color_ok`
-   and `@bird_claude_tmux_color_wait`.
+   `#{W:}` loop around the `#{P:}` loop. Colours are fixed per state
+   (decision 25).
 4. Needs-input message (decision 16): `hook.sh` adds a nested
    `if -F '#{!=:<state>,needs-input}' 'display-message ...'` before the state
    write, so the three events of one wait (`PreToolUse`, `PermissionRequest`,
