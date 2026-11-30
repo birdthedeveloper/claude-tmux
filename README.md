@@ -4,11 +4,14 @@ Shows what Claude Code is doing in every tmux window, and adds a few keys to
 work with Claude panes.
 
 - A status dot per window, coloured by state: needs input (red), done
-  (green), working (blue), or idle (white). If a window has several Claude
-  panes, the most urgent state wins.
+  (green), working (blue), or idle (text colour). If a window has several
+  Claude panes, the most urgent state wins.
 - A status-right segment for the current session, built like catppuccin's
-  modules (round left edge, icon, then the text `claude`), with the icon and
+  modules (round left edge, a robot icon, then the text `claude`), on the
   colour of its most urgent Claude pane.
+- The colours are catppuccin's `@thm_red`, `@thm_green`, `@thm_blue` and
+  `@thm_fg`, so they follow your flavour. Without catppuccin they are its Mocha
+  values.
 - Fork the Claude session of a pane into a split, a new window, or a floating
   pane.
 - The window name follows Claude's session title, until you rename the window
@@ -128,7 +131,8 @@ rename the window yourself, it stays that way. To hand it back to Claude:
 | `@bird_claude_tmux_key` | `A` |
 | `@bird_claude_tmux_picker_key` | `C` |
 | `@bird_claude_tmux_sync_title` | `on` |
-| `@bird_claude_tmux_color_icon` | `black`, the icon on the session segment |
+| `@bird_claude_tmux_status_icon` | `󰚩` (Nerd Font robot, U+F06A9), the icon on the session segment |
+| `@bird_claude_tmux_color_icon` | `black`, the colour of that icon |
 | `@bird_claude_tmux_status_text` | `claude`, the text of the session segment |
 | `@bird_claude_tmux_status_text_style` | `default`, a tmux style for that text, such as `fg=white,bg=blue` |
 | `@bird_claude_tmux_process` | `claude`, the process name a Claude pane runs |

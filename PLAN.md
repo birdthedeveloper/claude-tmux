@@ -81,10 +81,11 @@ New session: read [Handoff](#handoff) at the end first.
     stays `working`. Background shells (e.g. a dev server) don't count.
 15. A status segment for `status-right`, `#{E:@bird_claude_tmux_status}`, covers
     the current session. It is hidden without a Claude pane there. Otherwise it
-    shows the icon of the most urgent state of the session's Claude panes
-    (decision 2), on that state's colour (decision 25). Built like
-    catppuccin's modules: a round left cap (U+E0B6), the icon on the colour,
-    then a text part (`claude` by default).
+    shows a robot icon (`@bird_claude_tmux_status_icon`, Nerd Font U+F06A9) on
+    the colour of the most urgent state of the session's Claude panes
+    (decision 2, decision 25). The state dots stay in the window list only.
+    Built like catppuccin's modules: a round left cap (U+E0B6), the icon on
+    the colour, then a text part (`claude` by default).
 16. No status-line message when a pane needs input. It covered the one-line
     status bar for 4 s (or until a key press) and so hid the red dot.
 17. The picker lists the Claude panes of the current session only (changes
@@ -107,10 +108,13 @@ New session: read [Handoff](#handoff) at the end first.
     Bash deny rules see only `pane.sh open ...`; in your settings,
     `Bash(*word*)` rules sit next to the prefix rules for that
     (linux-distro-settings PR #8).
-25. Fixed state colours for the window icons and the status segment:
-    needs-input red, done green, working blue, idle white. No
-    options; `@bird_claude_tmux_color_ok` and `_color_wait` are gone. The window
-    icon ends with `#[fg=default]`, so text after it keeps catppuccin's colour.
+25. Fixed state colours for the window icons and the status segment, taken
+    from catppuccin: needs-input `@thm_red`, done `@thm_green`, working
+    `@thm_blue`, idle `@thm_fg`. They are read at render time, so they follow
+    the loaded flavour; without catppuccin they fall back to Mocha
+    (`#f38ba8`, `#a6e3a1`, `#89b4fa`, `#cdd6f4`). No options;
+    `@bird_claude_tmux_color_ok` and `_color_wait` are gone. The window icon
+    ends with `#[fg=default]`, so text after it keeps catppuccin's colour.
 
 ## Goals and non-goals
 
@@ -262,6 +266,7 @@ decision 25, and can be changed.
 | `@bird_claude_tmux_picker_key` | `C` |
 | `@bird_claude_tmux_sync_title` | `on` |
 | `@bird_claude_tmux_process` | `claude` |
+| `@bird_claude_tmux_status_icon` | `󰚩` (Nerd Font robot, U+F06A9) |
 | `@bird_claude_tmux_color_icon` | `black` |
 | `@bird_claude_tmux_status_text` / `_status_text_style` | `claude` / `default` |
 

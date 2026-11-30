@@ -16,24 +16,29 @@ default ${o}_key A
 default ${o}_picker_key C
 default ${o}_sync_title on
 default ${o}_color_icon black
+# Nerd Font robot (nf-md-robot, U+F06A9), only on the status segment.
+default ${o}_status_icon $'\U000F06A9'
 default ${o}_status_text claude
 default ${o}_status_text_style default
 
 # One word per Claude pane of the window: its state, or idle before any hook.
 states="#{P:#{?#{==:#{pane_current_command},#{${o}_process}},#{?#{${o}_state},#{${o}_state},idle} ,}}"
-# Fixed state colours (decision 25); fg=default goes back to the window's text colour.
-declare -A colour=([needs-input]=red [done]=green [working]=blue [idle]=white)
+# Catppuccin's colour when loaded, else its Mocha value (decision 25); commas sit inside #{}, so #{?} keeps them.
+theme() { printf '#{?@thm_%s,#{@thm_%s},%s}' "$1" "$1" "$2"; }
+declare -A colour=([needs-input]=$(theme red '#f38ba8') [done]=$(theme green '#a6e3a1')
+  [working]=$(theme blue '#89b4fa') [idle]=$(theme fg '#cdd6f4'))
+# fg=default goes back to the window's text colour.
 branch() { printf '#{?#{m:*%s*,%s}, #[fg=%s]#{%s_icon_%s}#[fg=default],' "$1" "$states" "${colour[$1]}" "$o" "${1/-/_}"; }
 tmux set -g ${o}_window_icon "$(branch needs-input)$(branch 'done')$(branch working)$(branch idle)}}}}"
 
 # Decision 15: status-right segment for the current session; hidden without Claude, coloured by the most urgent state.
 session="#{W:$states}"
-# Like catppuccin's modules: round left cap, icon on the colour, then the text part.
-# E: lets options be formats such as '#{@thm_crust}'; commas only in expanded values, never raw inside #{?}.
+# Like catppuccin's modules: round left cap, robot icon on the state's colour, then the text part.
+# E: lets options be formats such as '#{@thm_crust}'; their commas only appear after expansion.
 paint() {
   local c=${colour[$1]}
-  printf '#[fg=%s]#[bg=default]\xee\x82\xb6#[fg=#{E:%s_color_icon}]#[bg=%s]#{%s_icon_%s} #[#{E:%s_status_text_style}] #{%s_status_text} #[default] ' \
-    "$c" "$o" "$c" "$o" "${1/-/_}" "$o" "$o"
+  printf '#[fg=%s]#[bg=default]\xee\x82\xb6#[fg=#{E:%s_color_icon}]#[bg=%s]#{%s_status_icon} #[#{E:%s_status_text_style}] #{%s_status_text} #[default] ' \
+    "$c" "$o" "$c" "$o" "$o" "$o"
 }
 pick() { printf '#{?#{m:*%s*,%s},%s,' "$1" "$session" "$(paint "$1")"; }
 tmux set -g ${o}_status "#{?$session,$(pick needs-input)$(pick 'done')$(pick working)$(paint idle)}}},}"

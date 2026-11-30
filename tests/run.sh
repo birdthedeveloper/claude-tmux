@@ -50,7 +50,8 @@ setup() {
   [[ $sockpath == */"$sock" ]] || { echo "ABORT: test server didn't start"; exit 1; }
   tm set -g focus-events on
   [[ ${1:-} == glyphs ]] || tm set -g @bird_claude_tmux_icon_idle I \; set -g @bird_claude_tmux_icon_working W \
-    \; set -g @bird_claude_tmux_icon_needs_input N \; set -g @bird_claude_tmux_icon_done D
+    \; set -g @bird_claude_tmux_icon_needs_input N \; set -g @bird_claude_tmux_icon_done D \
+    \; set -g @bird_claude_tmux_status_icon R
   load
 }
 load() { env -u TMUX_PANE TMUX="$sockpath,0,0" bash "$root/claude-tmux.tmux"; }
@@ -123,14 +124,18 @@ ev %0 StopFailure
 expect "StopFailure gives done" t:0 " D"
 
 echo "# icon colours"
+# Catppuccin Mocha, the fallback without catppuccin.
+red='#f38ba8' green='#a6e3a1' blue='#89b4fa' text='#cdd6f4'
 setup
-expect "idle is white" t:0 " #[fg=white]I#[fg=default]" colour
+expect "idle is Mocha text" t:0 " #[fg=$text]I#[fg=default]" colour
 st %0 working
-expect "working is blue" t:0 " #[fg=blue]W#[fg=default]" colour
+expect "working is Mocha blue" t:0 " #[fg=$blue]W#[fg=default]" colour
 st %0 needs-input
-expect "needs-input is red" t:0 " #[fg=red]N#[fg=default]" colour
+expect "needs-input is Mocha red" t:0 " #[fg=$red]N#[fg=default]" colour
 st %0 'done'
-expect "done is green" t:0 " #[fg=green]D#[fg=default]" colour
+expect "done is Mocha green" t:0 " #[fg=$green]D#[fg=default]" colour
+tm set -g @thm_green '#40a02b'
+expect "with catppuccin loaded, done is its green" t:0 " #[fg=#40a02b]D#[fg=default]" colour
 
 echo "# priority across panes"
 setup
@@ -257,6 +262,7 @@ setup glyphs
 for s in idle working needs_input done; do
   assert "default $s icon is a dot" test "$(tm show -gv @bird_claude_tmux_icon_$s)" = ●
 done
+assert "default status icon is the robot" test "$(tm show -gv @bird_claude_tmux_status_icon)" = $'\U000F06A9'
 tm set -g @bird_claude_tmux_icon_idle X
 load
 expect "a reload keeps user icons" t:0 " X"
@@ -447,20 +453,20 @@ status_is() {
   done
   fail "$name: want [$want] got [$got]"
 }
-# The segment: a round left cap, the icon on the colour, then the text part.
-pill() { printf '#[fg=%s]#[bg=default]\xee\x82\xb6#[fg=black]#[bg=%s]%s #[%s] claude #[default] ' "$1" "$1" "$2" "${3:-default}"; }
-wait=$(pill red N)
-status_is "idle is the white idle icon" t: "$(pill white I)"
+# The segment: a round left cap, the robot icon R on the colour, then the text part.
+pill() { printf '#[fg=%s]#[bg=default]\xee\x82\xb6#[fg=black]#[bg=%s]R #[%s] claude #[default] ' "$1" "$1" "${2:-default}"; }
+wait=$(pill "$red")
+status_is "idle is the robot on Mocha text" t: "$(pill "$text")"
 st %0 working
-status_is "working is the blue working icon" t: "$(pill blue W)"
+status_is "working is the robot on Mocha blue" t: "$(pill "$blue")"
 st %0 'done'
-status_is "done is the green done icon" t: "$(pill green D)"
+status_is "done is the robot on Mocha green" t: "$(pill "$green")"
 st %0 needs-input
-status_is "needs-input is the red needs-input icon" t: "$wait"
+status_is "needs-input is the robot on Mocha red" t: "$wait"
 tm split-window -t t:0 "$claude"
 st %0 'done'
 st %1 working
-status_is "done wins over working" t: "$(pill green D)"
+status_is "done wins over working" t: "$(pill "$green")"
 st %1 needs-input
 status_is "needs-input wins over done" t: "$wait"
 tm kill-pane -t %1
@@ -468,11 +474,13 @@ tm new-session -d -s u "$claude"
 tm new-session -d -s v "$plain"
 runs_claude %2
 st %2 needs-input
-status_is "another session's pane doesn't count" t: "$(pill white I)"
+status_is "another session's pane doesn't count" t: "$(pill "$text")"
 status_is "in that session it does" u: "$wait"
 status_is "a session without Claude shows nothing" v: ""
 tm set -g @thm_peach '#fab387' \; set -g @bird_claude_tmux_status_text_style 'fg=#{@thm_peach},bg=blue'
-status_is "the text style may hold a comma and a format" u: "$(pill red N 'fg=#fab387,bg=blue')"
+status_is "the text style may hold a comma and a format" u: "$(pill "$red" 'fg=#fab387,bg=blue')"
+tm set -g @thm_red '#d20f39'
+status_is "with catppuccin loaded, needs-input is its red" u: "$(pill '#d20f39' 'fg=#fab387,bg=blue')"
 
 echo "# panes for Claude"
 setup
