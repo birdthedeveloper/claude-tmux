@@ -14,7 +14,7 @@ if [[ -z ${cmd:-} || $cmd != "$proc" || -z $sid ]]; then
   exit 0
 fi
 
-# Decision 9: one -fork suffix, however often you fork.
+# One -fork suffix, however often you fork.
 name="${name%-fork}-fork"
 shell=${shell:-${SHELL:-/bin/sh}}
 # Interactive shell: loads your rc files, gives claude its own process group, stays after exit.

@@ -6,7 +6,7 @@ me=${TMUX_PANE:-}
 die() { echo "pane.sh: $*" >&2; exit 1; }
 [[ -n ${TMUX:-} && -n $me ]] || die "not in tmux"
 
-# Decision 19: a column right of Claude, later panes split its tallest pane; window and float on request.
+# A column right of Claude, later panes split its tallest pane; window and float on request.
 open() {
   local where=split cmd shell col act new run
   case ${1:-} in split | window | float) where=$1; shift ;; esac
@@ -14,7 +14,7 @@ open() {
   [[ -n $cmd ]] || die "no command"
   shell=$(tmux display -p -t "$me" '#{default-shell}')
   shell=${shell:-${SHELL:-/bin/sh}}
-  # Like fork.sh: interactive shell for rc files, your shell stays after the command exits (decision 21).
+  # Like fork.sh: interactive shell for rc files, your shell stays after the command exits.
   # shellcheck disable=SC2016
   run=("$shell" -ic 'eval "$1"; exec "$0"' "$shell" "$cmd")
   case $where in
@@ -41,7 +41,7 @@ open() {
   echo "$new"
 }
 
-# True if a focused client shows the window of that pane (decision 23).
+# True if a focused client shows the window of that pane.
 seen() {
   local win w flags
   win=$(tmux display -p -t "$1" '#{window_id}')
@@ -51,7 +51,7 @@ seen() {
   return 1
 }
 
-# Decision 22: read and close only touch panes this Claude opened.
+# Read and close only touch panes this Claude opened.
 mine() {
   [[ ${1:-} =~ ^%[0-9]+$ ]] || die "not a pane id: ${1:-}"
   [[ $(tmux display -p -t "$1" "#{${o}_opened_by}" 2>/dev/null) == "$me" ]] || die "$1 is not a pane you opened"

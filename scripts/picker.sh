@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# fzf picker of the Claude panes in the current session (decision 17); also called as rows <session>, preview <pane>, toggle.
+# fzf picker of the Claude panes in the current session; also called as rows <session>, preview <pane>, toggle.
 o=@bird_claude_tmux
 s=$'\x1f'
 
@@ -34,7 +34,7 @@ preview() {
   fi
 }
 
-# ctrl-w (decision 11): flips the preview label, which tells preview what to show.
+# ctrl-w: flips the preview label, which tells preview what to show.
 toggle() {
   if [[ ${FZF_PREVIEW_LABEL:-} == *window* ]]; then
     echo 'change-preview-label( pane )+refresh-preview'

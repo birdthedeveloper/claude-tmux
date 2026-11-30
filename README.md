@@ -147,6 +147,12 @@ Set them before the plugin loads.
   input until your next prompt in that pane. Claude Code fires no hook for
   these.
 - After you approve a permission, needs input stays until the tool finishes.
+- With two parallel calls of the same tool, the one that finishes clears needs
+  input while the other still waits for approval.
+- Name sync relies on Claude's undocumented `✳ <title>` pane title. If that
+  format changes, only name sync breaks.
+- Ctrl-Z in a forked pane can't be undone with `fg`: the shell has already
+  moved on.
 
 ## Development
 
