@@ -474,24 +474,6 @@ status_is "a session without Claude shows nothing" v: ""
 tm set -g @thm_peach '#fab387' \; set -g @bird_claude_tmux_status_text_style 'fg=#{@thm_peach},bg=blue'
 status_is "the text style may hold a comma and a format" u: "$(pill red N 'fg=#fab387,bg=blue')"
 
-echo "# needs-input message"
-setup
-for w in 1 2 3; do tm new-window -d -t "t:$w" "$claude"; done
-attach
-shown() { grep -ac "Claude needs input in t:$1" "$tmp/client.log"; }
-ev %1 PermissionRequest '"tool_name":"Bash"'
-for _ in {1..50}; do [[ $(shown 1) != 0 ]] && break; sleep 0.02; done
-assert "a pane you don't look at shows the message" test "$(shown 1)" != 0
-assert "with the tool name" grep -aq 'Claude needs input in t:1 .*(Bash)' "$tmp/client.log"
-ev %0 PermissionRequest '"tool_name":"Bash"'
-st %2 needs-input
-ev %2 Notification '"notification_type":"permission_prompt"'
-ev %3 Stop
-settle
-assert "not for the pane you look at" test "$(shown 0)" = 0
-assert "not again while the pane already needs input" test "$(shown 2)" = 0
-assert "not for done" test "$(shown 3)" = 0
-
 echo "# panes for Claude"
 setup
 tm set -g default-shell "$tmp/shell"

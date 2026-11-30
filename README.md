@@ -9,7 +9,6 @@ work with Claude panes.
 - A status-right segment for the current session, built like catppuccin's
   modules (round left edge, icon, then the text `claude`), with the icon and
   colour of its most urgent Claude pane.
-- A short status-line message when a Claude pane starts waiting for you.
 - Fork the Claude session of a pane into a split, a new window, or a floating
   pane.
 - The window name follows Claude's session title, until you rename the window
@@ -86,11 +85,6 @@ together: `prefix U` for tmux, and
 | `prefix C` | picker of the Claude panes in the current session; `enter` switches, `ctrl-w` toggles the preview between the pane and its whole window |
 
 A fork is named `<window>-fork`, and a fork of a fork keeps one `-fork`.
-
-When a pane starts to wait for you (a permission dialog, a question, a plan to
-approve), the status line shows `Claude needs input in <session>:<window>
-<name>` for 4 seconds, unless you are looking at that pane. Nothing is shown
-when Claude is done.
 
 ## Panes for Claude
 

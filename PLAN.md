@@ -85,9 +85,8 @@ New session: read [Handoff](#handoff) at the end first.
     (decision 2), on that state's colour (decision 25). Built like
     catppuccin's modules: a round left cap (U+E0B6), the icon on the colour,
     then a text part (`claude` by default).
-16. When a pane changes into `needs-input` and you are not looking at it, a
-    status-line message shows for 4 s: `Claude needs input in
-    <session>:<window> <name> (<tool>)`. Never for `done`.
+16. No status-line message when a pane needs input. It covered the one-line
+    status bar for 4 s (or until a key press) and so hid the red dot.
 17. The picker lists the Claude panes of the current session only (changes
     decision 11).
 18. Claude can open a pane that runs a command, through a skill `pane` in the
@@ -360,11 +359,6 @@ decision 25, and can be changed.
 3. Status segment (decision 15): a format built like the window icon, with a
    `#{W:}` loop around the `#{P:}` loop. Colours are fixed per state
    (decision 25).
-4. Needs-input message (decision 16): `hook.sh` adds a nested
-   `if -F '#{!=:<state>,needs-input}' 'display-message ...'` before the state
-   write, so the three events of one wait (`PreToolUse`, `PermissionRequest`,
-   the 6 s notification) show it once. It goes to the most recently active
-   client and is skipped when a focused client shows the pane.
 
 Rejected:
 
@@ -613,6 +607,10 @@ Written 2026-11-22 for the next Claude session, updated 2026-11-23.
   is done in the worktree `.claude/worktrees/panes`, branch `worktree-panes`,
   with tests and an end-to-end run on a private server. Not tried live yet:
   that needs `claude plugin update` after the merge, or `--plugin-dir`.
+- 2026-11-30: state dots (decision 7, 25) and no needs-input message
+  (decision 16), PR #4. Measured on a private server with a pty client: the
+  message hid the red dot until it cleared; without it the dot is drawn in
+  ~12 ms.
 
 ## Design gap: closed (Phase 0, item 10)
 
