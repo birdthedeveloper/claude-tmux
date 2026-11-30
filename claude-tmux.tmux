@@ -15,27 +15,28 @@ default ${o}_process claude
 default ${o}_key A
 default ${o}_picker_key C
 default ${o}_sync_title on
-default ${o}_color_ok green
-default ${o}_color_wait colour208
 default ${o}_color_icon black
 default ${o}_status_text claude
 default ${o}_status_text_style default
 
 # One word per Claude pane of the window: its state, or idle before any hook.
 states="#{P:#{?#{==:#{pane_current_command},#{${o}_process}},#{?#{${o}_state},#{${o}_state},idle} ,}}"
-branch() { printf '#{?#{m:*%s*,%s}, #{%s_icon_%s},' "$1" "$states" "$o" "${1/-/_}"; }
+# Fixed state colours (decision 25); fg=default goes back to the window's text colour.
+declare -A colour=([needs-input]=red [done]=green [working]=blue [idle]=colour208)
+branch() { printf '#{?#{m:*%s*,%s}, #[fg=%s]#{%s_icon_%s}#[fg=default],' "$1" "$states" "${colour[$1]}" "$o" "${1/-/_}"; }
 tmux set -g ${o}_window_icon "$(branch needs-input)$(branch 'done')$(branch working)$(branch idle)}}}}"
 
-# Decision 15: status-right segment for the current session; hidden without Claude, orange while one needs input.
+# Decision 15: status-right segment for the current session; hidden without Claude, coloured by the most urgent state.
 session="#{W:$states}"
 # Like catppuccin's modules: round left cap, icon on the colour, then the text part.
-# E: lets options be formats such as '#{@thm_green}'; commas only in expanded values, never raw inside #{?}.
+# E: lets options be formats such as '#{@thm_crust}'; commas only in expanded values, never raw inside #{?}.
 paint() {
-  local c="#{E:${o}_color_$1}"
+  local c=${colour[$1]}
   printf '#[fg=%s]#[bg=default]\xee\x82\xb6#[fg=#{E:%s_color_icon}]#[bg=%s]#{%s_icon_%s} #[#{E:%s_status_text_style}] #{%s_status_text} #[default] ' \
-    "$c" "$o" "$c" "$o" "$2" "$o" "$o"
+    "$c" "$o" "$c" "$o" "${1/-/_}" "$o" "$o"
 }
-tmux set -g ${o}_status "#{?#{m:*needs-input*,$session},$(paint wait needs_input),#{?$session,$(paint ok idle),}}"
+pick() { printf '#{?#{m:*%s*,%s},%s,' "$1" "$session" "$(paint "$1")"; }
+tmux set -g ${o}_status "#{?$session,$(pick needs-input)$(pick 'done')$(pick working)$(paint idle)}}},}"
 
 # Clears done on the pane that gets focus (decision 3); the fixed index makes reloads idempotent.
 reset="if -F '#{==:#{${o}_state},done}' 'set -p ${o}_state idle'"

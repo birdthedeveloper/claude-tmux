@@ -3,11 +3,12 @@
 Shows what Claude Code is doing in every tmux window, and adds a few keys to
 work with Claude panes.
 
-- A status icon per window: idle, working, needs input, or done. If a window
-  has several Claude panes, the most urgent state wins.
+- A status icon per window, coloured by state: needs input (red), done
+  (green), working (blue), or idle (orange). If a window has several Claude
+  panes, the most urgent state wins.
 - A status-right segment for the current session, built like catppuccin's
-  modules (round left edge, icon, then the text `claude`): green while its
-  Claude panes are fine, orange while one waits for you.
+  modules (round left edge, icon, then the text `claude`), with the icon and
+  colour of its most urgent Claude pane.
 - A short status-line message when a Claude pane starts waiting for you.
 - Fork the Claude session of a pane into a split, a new window, or a floating
   pane.
@@ -56,11 +57,9 @@ no Claude pane:
 set -ag status-right "#{E:@bird_claude_tmux_status}"
 ```
 
-With catppuccin, you can take its colours:
+With catppuccin, you can take its colours for the icon and the text:
 
 ```tmux
-set -g @bird_claude_tmux_color_ok '#{@thm_green}'
-set -g @bird_claude_tmux_color_wait '#{@thm_peach}'
 set -g @bird_claude_tmux_color_icon '#{@thm_crust}'
 set -g @bird_claude_tmux_status_text_style 'fg=#{@thm_fg},bg=#{@thm_surface_0}'
 ```
@@ -135,8 +134,6 @@ rename the window yourself, it stays that way. To hand it back to Claude:
 | `@bird_claude_tmux_key` | `A` |
 | `@bird_claude_tmux_picker_key` | `C` |
 | `@bird_claude_tmux_sync_title` | `on` |
-| `@bird_claude_tmux_color_ok` | `green`, the session segment while nothing waits |
-| `@bird_claude_tmux_color_wait` | `colour208` (orange), the session segment while a pane needs input |
 | `@bird_claude_tmux_color_icon` | `black`, the icon on the session segment |
 | `@bird_claude_tmux_status_text` | `claude`, the text of the session segment |
 | `@bird_claude_tmux_status_text_style` | `default`, a tmux style for that text, such as `fg=white,bg=blue` |

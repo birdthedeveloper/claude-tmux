@@ -28,11 +28,12 @@ plain="$(command -v sleep) 1000"
 fail() { echo "FAIL $*"; fails=$((fails + 1)); }
 assert() { local name=$1; shift; if "$@"; then echo "ok   $name"; else fail "$name"; fi; }
 
-# Waits up to 1 s for the window icon to match, since tmux hooks run async.
+# Waits up to 1 s for the window icon to match, since tmux hooks run async; $4 = keep the colour.
 expect() {
   local name=$1 target=$2 want=$3 got
   for _ in {1..50}; do
     got=$(tm display -p -t "$target" '#{E:@bird_claude_tmux_window_icon}')
+    [[ -n ${4:-} ]] || got=$(sed 's/#\[[^]]*\]//g' <<<"$got")
     [[ $got == "$want" ]] && { echo "ok   $name"; return; }
     sleep 0.02
   done
@@ -63,6 +64,7 @@ hook() {
 }
 ev() { hook "$1" "{\"hook_event_name\":\"$2\",\"session_id\":\"s-1\",\"cwd\":\"/tmp\"${3:+,$3}}" "${4:-}"; }
 popt() { tm show -pv -t "$1" "@bird_claude_tmux_$2" 2>/dev/null; }
+st() { tm set -p -t "$1" @bird_claude_tmux_state "$2"; }
 
 # Attaches a client through a pty, as a terminal would; it starts focused and logs what tmux draws.
 attach() {
@@ -119,6 +121,16 @@ ev %0 PreToolUse '"tool_name":"Bash"'
 expect "PreToolUse of a plain tool is ignored" t:0 " W"
 ev %0 StopFailure
 expect "StopFailure gives done" t:0 " D"
+
+echo "# icon colours"
+setup
+expect "idle is orange" t:0 " #[fg=colour208]I#[fg=default]" colour
+st %0 working
+expect "working is blue" t:0 " #[fg=blue]W#[fg=default]" colour
+st %0 needs-input
+expect "needs-input is red" t:0 " #[fg=red]N#[fg=default]" colour
+st %0 'done'
+expect "done is green" t:0 " #[fg=green]D#[fg=default]" colour
 
 echo "# priority across panes"
 setup
@@ -374,7 +386,6 @@ setup
 for w in 1 2 3; do tm new-window -d -t "t:$w" "$claude"; done
 tm new-window -d -t t:4 "$plain"
 for p in %1 %2 %3; do runs_claude "$p"; done
-st() { tm set -p -t "$1" @bird_claude_tmux_state "$2"; }
 st %1 needs-input
 st %2 'done'
 st %3 needs-input
@@ -437,24 +448,30 @@ status_is() {
 }
 # The segment: a round left cap, the icon on the colour, then the text part.
 pill() { printf '#[fg=%s]#[bg=default]\xee\x82\xb6#[fg=black]#[bg=%s]%s #[%s] claude #[default] ' "$1" "$1" "$2" "${3:-default}"; }
-ok=$(pill green I)
-wait=$(pill colour208 N)
-status_is "a session with Claude shows the green icon" t: "$ok"
-st %0 needs-input
-status_is "orange while a pane needs input" t: "$wait"
+wait=$(pill red N)
+status_is "idle is the orange idle icon" t: "$(pill colour208 I)"
+st %0 working
+status_is "working is the blue working icon" t: "$(pill blue W)"
 st %0 'done'
-status_is "done stays green" t: "$ok"
+status_is "done is the green done icon" t: "$(pill green D)"
+st %0 needs-input
+status_is "needs-input is the red needs-input icon" t: "$wait"
+tm split-window -t t:0 "$claude"
+st %0 'done'
+st %1 working
+status_is "done wins over working" t: "$(pill green D)"
+st %1 needs-input
+status_is "needs-input wins over done" t: "$wait"
+tm kill-pane -t %1
 tm new-session -d -s u "$claude"
 tm new-session -d -s v "$plain"
-runs_claude %1
-st %1 needs-input
-status_is "another session's pane doesn't count" t: "$ok"
+runs_claude %2
+st %2 needs-input
+status_is "another session's pane doesn't count" t: "$(pill colour208 I)"
 status_is "in that session it does" u: "$wait"
 status_is "a session without Claude shows nothing" v: ""
-tm set -g @thm_peach '#fab387' \; set -g @bird_claude_tmux_color_wait '#{@thm_peach}'
-status_is "a colour option may hold a format" u: "$(pill '#fab387' N)"
-tm set -g @bird_claude_tmux_status_text_style 'fg=#{@thm_peach},bg=blue'
-status_is "the text style may hold a comma and a format" u: "$(pill '#fab387' N 'fg=#fab387,bg=blue')"
+tm set -g @thm_peach '#fab387' \; set -g @bird_claude_tmux_status_text_style 'fg=#{@thm_peach},bg=blue'
+status_is "the text style may hold a comma and a format" u: "$(pill red N 'fg=#fab387,bg=blue')"
 
 echo "# needs-input message"
 setup
