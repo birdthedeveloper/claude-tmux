@@ -20,7 +20,7 @@ tool=${tool//[^A-Za-z0-9_-]/_}
 # Quotes a value for the tmux command parser.
 q() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
 
-# True if a focused client shows this pane (decision 10).
+# True if a focused client shows this pane.
 looking() {
   local pane flags
   while read -r pane flags; do
@@ -39,7 +39,7 @@ case $event in
     cmd="set -p -t $p ${o}_state working ; set -pu -t $p ${o}_pending"
     ;;
   PostToolUse | PostToolUseFailure | PermissionDenied)
-    # While a tool waits for approval, only a result of that tool clears it (decision 13).
+    # While a tool waits for approval, only a result of that tool clears it.
     cond="#{?#{${o}_pending},#{==:#{${o}_pending},$tool},1}"
     cmd="set -p -t $p ${o}_state working ; set -pu -t $p ${o}_pending"
     ;;
