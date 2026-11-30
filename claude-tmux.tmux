@@ -22,7 +22,7 @@ default ${o}_status_text_style default
 # One word per Claude pane of the window: its state, or idle before any hook.
 states="#{P:#{?#{==:#{pane_current_command},#{${o}_process}},#{?#{${o}_state},#{${o}_state},idle} ,}}"
 # Fixed state colours (decision 25); fg=default goes back to the window's text colour.
-declare -A colour=([needs-input]=red [done]=green [working]=colour208 [idle]=white)
+declare -A colour=([needs-input]=red [done]=green [working]=blue [idle]=white)
 branch() { printf '#{?#{m:*%s*,%s}, #[fg=%s]#{%s_icon_%s}#[fg=default],' "$1" "$states" "${colour[$1]}" "$o" "${1/-/_}"; }
 tmux set -g ${o}_window_icon "$(branch needs-input)$(branch 'done')$(branch working)$(branch idle)}}}}"
 

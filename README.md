@@ -4,7 +4,7 @@ Shows what Claude Code is doing in every tmux window, and adds a few keys to
 work with Claude panes.
 
 - A status dot per window, coloured by state: needs input (red), done
-  (green), working (orange), or idle (white). If a window has several Claude
+  (green), working (blue), or idle (white). If a window has several Claude
   panes, the most urgent state wins.
 - A status-right segment for the current session, built like catppuccin's
   modules (round left edge, icon, then the text `claude`), with the icon and

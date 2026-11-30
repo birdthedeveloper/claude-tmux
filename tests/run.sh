@@ -126,7 +126,7 @@ echo "# icon colours"
 setup
 expect "idle is white" t:0 " #[fg=white]I#[fg=default]" colour
 st %0 working
-expect "working is orange" t:0 " #[fg=colour208]W#[fg=default]" colour
+expect "working is blue" t:0 " #[fg=blue]W#[fg=default]" colour
 st %0 needs-input
 expect "needs-input is red" t:0 " #[fg=red]N#[fg=default]" colour
 st %0 'done'
@@ -452,7 +452,7 @@ pill() { printf '#[fg=%s]#[bg=default]\xee\x82\xb6#[fg=black]#[bg=%s]%s #[%s] cl
 wait=$(pill red N)
 status_is "idle is the white idle icon" t: "$(pill white I)"
 st %0 working
-status_is "working is the orange working icon" t: "$(pill colour208 W)"
+status_is "working is the blue working icon" t: "$(pill blue W)"
 st %0 'done'
 status_is "done is the green done icon" t: "$(pill green D)"
 st %0 needs-input
