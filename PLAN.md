@@ -108,7 +108,7 @@ New session: read [Handoff](#handoff) at the end first.
     `Bash(*word*)` rules sit next to the prefix rules for that
     (linux-distro-settings PR #8).
 25. Fixed state colours for the window icons and the status segment:
-    needs-input red, done green, working blue, idle white. No
+    needs-input red, done green, working orange (`colour208`), idle white. No
     options; `@bird_claude_tmux_color_ok` and `_color_wait` are gone. The window
     icon ends with `#[fg=default]`, so text after it keeps catppuccin's colour.
 
