@@ -6,11 +6,11 @@ dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # Sets a global option unless the user already set it.
 default() { [[ -n $(tmux show -gqv "$1") ]] || tmux set -g "$1" "$2"; }
 
-# Nerd Font: nf-md-robot, nf-fa-hourglass_half, nf-fa-question_circle, nf-fa-check_circle.
-default ${o}_icon_idle $'\xf3\xb0\x9a\xa9'
-default ${o}_icon_working $'\xef\x89\x92'
-default ${o}_icon_needs_input $'\xef\x81\x99'
-default ${o}_icon_done $'\xef\x81\x98'
+# A dot (U+25CF) for every state; the colour tells them apart (decision 25).
+default ${o}_icon_idle ●
+default ${o}_icon_working ●
+default ${o}_icon_needs_input ●
+default ${o}_icon_done ●
 default ${o}_process claude
 default ${o}_key A
 default ${o}_picker_key C
@@ -22,7 +22,7 @@ default ${o}_status_text_style default
 # One word per Claude pane of the window: its state, or idle before any hook.
 states="#{P:#{?#{==:#{pane_current_command},#{${o}_process}},#{?#{${o}_state},#{${o}_state},idle} ,}}"
 # Fixed state colours (decision 25); fg=default goes back to the window's text colour.
-declare -A colour=([needs-input]=red [done]=green [working]=blue [idle]=colour208)
+declare -A colour=([needs-input]=red [done]=green [working]=blue [idle]=white)
 branch() { printf '#{?#{m:*%s*,%s}, #[fg=%s]#{%s_icon_%s}#[fg=default],' "$1" "$states" "${colour[$1]}" "$o" "${1/-/_}"; }
 tmux set -g ${o}_window_icon "$(branch needs-input)$(branch 'done')$(branch working)$(branch idle)}}}}"
 

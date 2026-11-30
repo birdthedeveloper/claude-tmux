@@ -62,7 +62,8 @@ New session: read [Handoff](#handoff) at the end first.
    Claude plugin is named `bird-claude-tmux`, because Claude Code reserves
    names starting with `claude-`. The key table is on `prefix A` for now (you
    may change it later).
-7. Icons are Nerd Font glyphs.
+7. Icons are a dot (`●`, U+25CF) for every state; the colour tells them
+   apart (decision 25).
 8. Fork variants: split right, new window, and a floating pane. No split
    below and no popup for now.
 9. Forks are named `<window>-fork`. An existing `-fork` suffix is stripped
@@ -108,7 +109,7 @@ New session: read [Handoff](#handoff) at the end first.
     `Bash(*word*)` rules sit next to the prefix rules for that
     (linux-distro-settings PR #8).
 25. Fixed state colours for the window icons and the status segment:
-    needs-input red, done green, working blue, idle orange (`colour208`). No
+    needs-input red, done green, working blue, idle white. No
     options; `@bird_claude_tmux_color_ok` and `_color_wait` are gone. The window
     icon ends with `#[fg=default]`, so text after it keeps catppuccin's colour.
 
@@ -238,16 +239,8 @@ window text. At render time, `#{P:...}` loops over the window's panes:
 This needs no recompute script, and `join-pane`, `break-pane` and `kill-pane`
 (your `prefix M`) are handled for free.
 
-Default icons are Nerd Font glyphs and can be changed:
-
-| State | Glyph | Nerd Font name | Codepoint |
-|---|---|---|---|
-| idle | `󰚩` | `nf-md-robot` | U+F06A9 |
-| working | `` | `nf-fa-hourglass_half` | U+F252 |
-| needs-input | `` | `nf-fa-question_circle` | U+F059 |
-| done | `` | `nf-fa-check_circle` | U+F058 |
-
-Phase 1 checks that they render in Alacritty with your font.
+Default icons are a dot (`●`, U+25CF) for every state, coloured per
+decision 25, and can be changed.
 
 ### tmux side (`claude-tmux.tmux`)
 
