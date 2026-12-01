@@ -194,29 +194,38 @@ tm new-window -d -t t:1 -n beta "$claude"
 ev %1 PermissionRequest '"tool_name":"Bash"'
 expect "without a client the state still changes" t:1 " N"
 attach
-# Waits up to 1 s until the client got $2 titles plus bell for window $3 (default beta).
+# Waits up to 1 s until the client got $2 titles "$3: t:<window $4, default beta>" plus bell.
 bells() {
   local name=$1 want=$2 got
   for _ in {1..50}; do
-    got=$(grep -aoF $'\e]2;Claude needs input: t:'"${3:-beta}"$'\e\\\a' "$tmp/client.log" | wc -l)
+    got=$(grep -aoF $'\e]2;'"$3: t:${4:-beta}"$'\e\\\a' "$tmp/client.log" | wc -l)
     [[ $got == "$want" ]] && { echo "ok   $name"; return; }
     sleep 0.02
   done
   fail "$name: want $want got $got"
 }
+blk='Claude needs input'
+fin='Claude finished'
 ev %1 UserPromptSubmit
 ev %1 PermissionRequest '"tool_name":"Bash"'
-bells "a pane in another window sets the title and rings the terminal" 1
+bells "a pane in another window sets the title and rings the terminal" 1 "$blk"
 ev %1 Notification '"notification_type":"permission_prompt"'
-ev %1 Stop
 ev %1 UserPromptSubmit
 sleep 0.2
-bells "the same block rings once, done and working don't ring" 1
-ev %1 PreToolUse '"tool_name":"AskUserQuestion"'
-bells "the next block rings again" 2
-ev %0 PermissionRequest '"tool_name":"Bash"'
+bells "the same block rings once, working doesn't ring" 1 "$blk"
+ev %1 Stop
+bells "done rings with its own title" 1 "$fin"
+ev %1 StopFailure
 sleep 0.2
-bells "no bell for the pane you look at" 0 "$(tm display -p -t t:0 '#{window_name}')"
+bells "the same done rings once" 1 "$fin"
+ev %1 PreToolUse '"tool_name":"AskUserQuestion"'
+bells "the next block rings again" 2 "$blk"
+here=$(tm display -p -t t:0 '#{window_name}')
+ev %0 PermissionRequest '"tool_name":"Bash"'
+ev %0 Stop
+sleep 0.2
+bells "no bell for the pane you look at" 0 "$blk" "$here"
+bells "nor when it finishes" 0 "$fin" "$here"
 assert "notify defaults to on" test "$(tm show -gv @bird_claude_tmux_notify)" = on
 # Runs what prefix A n is bound to.
 key_n() { tm list-keys -T bird_claude_tmux n | sed 's/^bind-key *-T bird_claude_tmux *n *//' >"$tmp/key.conf"; tm source-file "$tmp/key.conf"; }
@@ -224,9 +233,11 @@ key_n
 assert "prefix A n turns notify off" test "$(tm show -gv @bird_claude_tmux_notify)" = off
 ev %1 UserPromptSubmit
 ev %1 PermissionRequest '"tool_name":"Bash"'
+bells "with notify off a block still rings" 3 "$blk"
+ev %1 Stop
 sleep 0.2
-bells "with notify off nothing is sent" 2
-expect "with notify off the state still changes" t:1 " N"
+bells "but done doesn't" 1 "$fin"
+expect "with notify off done is still set" t:1 " D"
 key_n
 assert "prefix A n turns it on again" test "$(tm show -gv @bird_claude_tmux_notify)" = on
 detach
@@ -474,7 +485,13 @@ assert "rows all: Claude panes of all sessions, pane id first" test "$(cut -f1 <
 assert "rows: session:window.pane, state icon and topic" grep -qE $'^%0\tt:0.0 +N +.*Topic A$' <<<"$rows"
 assert "rows: only the given session's" test "$(picker rows t | cut -f1 | tr '\n' ' ')" = "%0 %3 %1 "
 assert "preview shows the pane's screen" test "$(FZF_PREVIEW_LABEL=' pane ' picker preview %0)" = "$(tm capture-pane -ep -t %0)"
-assert "window preview stacks all panes of the window" test "$(FZF_PREVIEW_LABEL=' window ' picker preview %0 | grep -c '^────')" = 2
+tm new-window -d -t t:5 "seq 100; exec $plain"
+tm split-window -d -t t:5 "seq 100; exec $plain"
+sleep 0.2
+win=$(FZF_PREVIEW_LABEL=' window ' FZF_PREVIEW_LINES=10 picker preview t:5)
+assert "window preview stacks all panes of the window" test "$(grep -c '^────' <<<"$win")" = 2
+assert "each gets its share of the preview" test "$(wc -l <<<"$win")" = 10
+assert "showing the bottom of its screen" test "$(grep -c '^100$' <<<"$win")" = 2
 assert "ctrl-w switches the preview to the window" test "$(FZF_PREVIEW_LABEL=' pane ' picker toggle)" = 'change-preview-label( window )+refresh-preview'
 assert "and back to the pane" test "$(FZF_PREVIEW_LABEL=' window ' picker toggle)" = 'change-preview-label( pane )+refresh-preview'
 assert "ctrl-s narrows the list to the session" test "$(FZF_LIST_LABEL=' all sessions ' picker scope '$0')" = "change-list-label( this session )+reload($root/scripts/picker.sh rows '\$0')"
@@ -501,10 +518,13 @@ status_is() {
   done
   fail "$name: want [$want] got [$got]"
 }
-# The segment: a round left cap, the robot icon R on the colour, then the text part.
-pill() { printf '#[fg=%s]#[bg=default]\xee\x82\xb6#[fg=black]#[bg=%s]R #[%s] claude #[default] ' "$1" "$1" "${2:-default}"; }
+# The segment: a round left cap, the robot icon R on the colour, then the text part with the bell $3.
+pill() { printf '#[fg=%s]#[bg=default]\xee\x82\xb6#[fg=black]#[bg=%s]R #[%s] claude %s #[default] ' "$1" "$1" "${2:-default}" "${3:-$'\U000F009A'}"; }
 wait=$(pill "$red")
 status_is "idle is the robot on Mocha text" t: "$(pill "$text")"
+tm set -g @bird_claude_tmux_notify off
+status_is "with done notifications off the bell is crossed out" t: "$(pill "$text" default $'\U000F009B')"
+tm set -g @bird_claude_tmux_notify on
 st %0 working
 status_is "working is the robot on Mocha blue" t: "$(pill "$blue")"
 st %0 'done'

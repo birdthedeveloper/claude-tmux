@@ -27,11 +27,16 @@ rows() {
 
 # The pane's screen, or all panes of its window while the preview label says window.
 preview() {
-  local p
+  local p panes h screen
   if [[ ${FZF_PREVIEW_LABEL:-} == *window* ]]; then
-    for p in $(tmux list-panes -t "$1" -F '#{pane_id}'); do
+    panes=$(tmux list-panes -t "$1" -F '#{pane_id}')
+    # Each pane gets an equal share of the preview: a header plus the bottom of its screen.
+    h=$((FZF_PREVIEW_LINES / $(wc -l <<<"$panes") - 1))
+    for p in $panes; do
       tmux display -p -t "$p" '──── #{pane_index}: #{pane_current_command}  #{pane_title}'
-      tmux capture-pane -ep -t "$p"
+      # $() drops the blank lines below the last output.
+      screen=$(tmux capture-pane -ep -t "$p")
+      tail -n "$h" <<<"$screen"
     done
   else
     tmux capture-pane -ep -t "$1"

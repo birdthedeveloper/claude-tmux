@@ -7,8 +7,9 @@ work with Claude panes.
   (green), working (blue), or idle (text colour). If a window has several
   Claude panes, the most urgent state wins.
 - A status-right segment for the current session, built like catppuccin's
-  modules (round left edge, a robot icon, then the text `claude`), on the
-  colour of its most urgent Claude pane.
+  modules (round left edge, a robot icon, then the text `claude` and a bell),
+  on the colour of its most urgent Claude pane. The bell is crossed out
+  while the done notifications are off.
 - The colours are catppuccin's `@thm_red`, `@thm_green`, `@thm_blue` and
   `@thm_fg`, so they follow your flavour. Without catppuccin they are its Mocha
   values.
@@ -22,7 +23,9 @@ work with Claude panes.
   the terminal's title becomes "Claude needs input: session:window" and its
   bell rings. A terminal that isn't focused asks the desktop for attention
   (Alacritty on GNOME: a notification that brings it up on a click; then
-  `prefix A j` goes to the pane). `prefix A` then `n` turns it on or off.
+  `prefix A j` goes to the pane). When Claude finishes there, the same comes
+  with "Claude finished: session:window"; `prefix A` then `n` turns only
+  that one on or off.
 
 It never types into a pane.
 
@@ -88,13 +91,14 @@ together: `prefix U` for tmux, and
 | `prefix A` then `c` | fork it into a new window next to the current one |
 | `prefix A` then `f` | fork it into a floating pane |
 | `prefix A` then `j` | jump to the next pane that needs you (needs input first, then done); press again for the next one |
-| `prefix A` then `n` | turn the desktop notifications on or off |
+| `prefix A` then `n` | turn the done notifications on or off |
 | `prefix C` | picker of the Claude panes of all sessions, keys below |
 
 The picker starts without a search: `j`/`k` move, `enter` switches, `q` or
 `esc` quits. `i` or `/` starts a search, and `esc` goes back to `j`/`k` with
 the filter kept. `ctrl-s` toggles the list between all sessions and the current
-one, `ctrl-w` toggles the preview between the pane and its whole window.
+one, `ctrl-w` toggles the preview between the pane and its whole window,
+where each pane gets an equal share showing the bottom of its screen.
 
 A fork is named `<window>-fork`, and a fork of a fork keeps one `-fork`.
 
@@ -116,7 +120,7 @@ rename the window yourself, it stays that way. To hand it back to Claude:
 | `@bird_claude_tmux_key` | `A` |
 | `@bird_claude_tmux_picker_key` | `C` |
 | `@bird_claude_tmux_sync_title` | `on` |
-| `@bird_claude_tmux_notify` | `on`, `off` stops the title and bell; `prefix A n` toggles it at runtime |
+| `@bird_claude_tmux_notify` | `on`, `off` stops the title and bell when Claude finishes; `prefix A n` toggles it at runtime |
 | `@bird_claude_tmux_status_icon` | `󰚩` (Nerd Font robot, U+F06A9), the icon on the session segment |
 | `@bird_claude_tmux_color_icon` | `black`, the colour of that icon |
 | `@bird_claude_tmux_status_text` | `claude`, the text of the session segment |
