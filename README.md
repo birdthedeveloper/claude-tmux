@@ -83,7 +83,12 @@ together: `prefix U` for tmux, and
 | `prefix A` then `c` | fork it into a new window next to the current one |
 | `prefix A` then `f` | fork it into a floating pane |
 | `prefix A` then `j` | jump to the next pane that needs you (needs input first, then done); press again for the next one |
-| `prefix C` | picker of the Claude panes in the current session; `enter` switches, `ctrl-w` toggles the preview between the pane and its whole window |
+| `prefix C` | picker of the Claude panes of all sessions, keys below |
+
+The picker starts without a search: `j`/`k` move, `enter` switches, `q` or
+`esc` quits. `i` or `/` starts a search, and `esc` goes back to `j`/`k` with
+the filter kept. `ctrl-s` toggles the list between all sessions and the current
+one, `ctrl-w` toggles the preview between the pane and its whole window.
 
 A fork is named `<window>-fork`, and a fork of a fork keeps one `-fork`.
 

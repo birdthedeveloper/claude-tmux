@@ -426,16 +426,21 @@ tm split-window -d -t t:0 "$claude"
 tm new-session -d -s u -n gamma "$claude"
 for p in %1 %3 %4; do runs_claude "$p"; done
 picker() { env -u TMUX_PANE TMUX="$sockpath,0,0" bash "$root/scripts/picker.sh" "$@"; }
-rows=$(picker rows t)
-assert "rows: only Claude panes of the session, pane id first" test "$(cut -f1 <<<"$rows" | tr '\n' ' ')" = "%0 %3 %1 "
-assert "rows: window.pane, state icon and topic" grep -qE $'^%0\t0.0 +N +.*Topic A$' <<<"$rows"
+rows=$(picker rows all)
+assert "rows all: Claude panes of all sessions, pane id first" test "$(cut -f1 <<<"$rows" | tr '\n' ' ')" = "%0 %3 %1 %4 "
+assert "rows: session:window.pane, state icon and topic" grep -qE $'^%0\tt:0.0 +N +.*Topic A$' <<<"$rows"
+assert "rows: only the given session's" test "$(picker rows t | cut -f1 | tr '\n' ' ')" = "%0 %3 %1 "
 assert "preview shows the pane's screen" test "$(FZF_PREVIEW_LABEL=' pane ' picker preview %0)" = "$(tm capture-pane -ep -t %0)"
 assert "window preview stacks all panes of the window" test "$(FZF_PREVIEW_LABEL=' window ' picker preview %0 | grep -c '^────')" = 2
 assert "ctrl-w switches the preview to the window" test "$(FZF_PREVIEW_LABEL=' pane ' picker toggle)" = 'change-preview-label( window )+refresh-preview'
 assert "and back to the pane" test "$(FZF_PREVIEW_LABEL=' window ' picker toggle)" = 'change-preview-label( pane )+refresh-preview'
+assert "ctrl-s narrows the list to the session" test "$(FZF_LIST_LABEL=' all sessions ' picker scope '$0')" = "change-list-label( this session )+reload($root/scripts/picker.sh rows '\$0')"
+assert "and widens it again" test "$(FZF_LIST_LABEL=' this session ' picker scope '$0')" = "change-list-label( all sessions )+reload($root/scripts/picker.sh rows all)"
+assert "esc leaves the search and gives back the vim keys" test "$(FZF_INPUT_STATE=enabled picker esc)" = 'hide-input+rebind(j,k,q,i,/)'
+assert "esc outside the search quits" test "$(FZF_INPUT_STATE=hidden picker esc)" = abort
 attach
 FZF_DEFAULT_OPTS='--filter=gamma' picker
-assert "a pane of another session can't be picked" test "$(tm list-clients -F '#{pane_id}')" = %0
+assert "a pick in another session switches the client there" test "$(tm list-clients -F '#{session_name} #{pane_id}')" = 'u %4'
 FZF_DEFAULT_OPTS='--filter=beta' picker
 assert "fzf takes the options and a pick switches the client" test "$(tm list-clients -F '#{pane_id}')" = %1
 assert "prefix C opens the picker" grep -q 'display-popup.*picker.sh' <<<"$(tm list-keys -T prefix C)"

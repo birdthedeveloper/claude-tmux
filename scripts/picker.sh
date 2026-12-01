@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-# fzf picker of the Claude panes in the current session; also called as rows <session>, preview <pane>, toggle.
+# fzf picker of the Claude panes of all sessions; also called as rows <session|all>, preview <pane>, toggle, scope <session>, esc.
 o=@bird_claude_tmux
 s=$'\x1f'
+printf -v me %q "${BASH_SOURCE[0]}"
+# Vim-like keys, unbound while the search input is shown.
+keys='j,k,q,i,/'
 
-# One line per Claude pane of the session: the hidden pane id, a tab, then window.pane, state icon, window name and topic.
+# One line per Claude pane of all sessions, or of the current one: hidden pane id, tab, session:window.pane, icon, window name, topic.
 rows() {
-  local idle working needs fin id loc state name topic icon
+  local idle working needs fin id loc state name topic icon scope=(-s -t "$1")
+  [[ $1 == all ]] && scope=(-a)
   IFS=$s read -r idle working needs fin < <(
     tmux display -p "#{${o}_icon_idle}$s#{${o}_icon_working}$s#{${o}_icon_needs_input}$s#{${o}_icon_done}"
   )
@@ -16,9 +20,9 @@ rows() {
       working) icon=$working ;;
       *) icon=$idle ;;
     esac
-    printf '%s\t%-6s %s  %-24s %s\n' "$id" "$loc" "$icon" "$name" "$topic"
-  done < <(tmux list-panes -s -t "$1" -f "#{==:#{pane_current_command},#{${o}_process}}" \
-    -F "#{pane_id}$s#{window_index}.#{pane_index}$s#{${o}_state}$s#{window_name}$s#{s/^[^ -~]+ //:pane_title}")
+    printf '%s\t%-12s %s  %-24s %s\n' "$id" "$loc" "$icon" "$name" "$topic"
+  done < <(tmux list-panes "${scope[@]}" -f "#{==:#{pane_current_command},#{${o}_process}}" \
+    -F "#{pane_id}$s#{session_name}:#{window_index}.#{pane_index}$s#{${o}_state}$s#{window_name}$s#{s/^[^ -~]+ //:pane_title}")
 }
 
 # The pane's screen, or all panes of its window while the preview label says window.
@@ -43,22 +47,43 @@ toggle() {
   fi
 }
 
+# ctrl-s: flips the list between all sessions and session $1; the list label tells which.
+scope() {
+  if [[ ${FZF_LIST_LABEL:-} == *all* ]]; then
+    echo "change-list-label( this session )+reload($me rows ${1@Q})"
+  else
+    echo "change-list-label( all sessions )+reload($me rows all)"
+  fi
+}
+
+# esc: leaves the search for j/k moves, or quits outside it.
+esc() {
+  if [[ ${FZF_INPUT_STATE:-} == enabled ]]; then
+    echo "hide-input+rebind($keys)"
+  else
+    echo abort
+  fi
+}
+
 case ${1:-} in
   rows) rows "$2"; exit 0 ;;
   preview) preview "$2"; exit 0 ;;
   toggle) toggle; exit 0 ;;
+  scope) scope "$2"; exit 0 ;;
+  esc) esc; exit 0 ;;
 esac
 
 if ! command -v fzf >/dev/null; then
   tmux display-message "claude-tmux: the picker needs fzf"
   exit 0
 fi
-printf -v me %q "${BASH_SOURCE[0]}"
 # Inside the popup this is the session of the client that opened it.
 session=$(tmux display -p '#{session_id}')
-pick=$(rows "$session" | fzf --delimiter '\t' --with-nth 2.. --with-shell 'bash -c' --reverse \
-  --header 'enter: switch   ctrl-w: pane / window preview' \
+header=$'enter: switch   i or /: search   esc: back\nctrl-s: sessions   ctrl-w: pane / window'
+pick=$(rows all | fzf --delimiter '\t' --with-nth 2.. --with-shell 'bash -c' --reverse --no-input \
+  --header "$header" --list-border --list-label ' all sessions ' \
   --preview "$me preview {1}" --preview-label ' pane ' --preview-window 'right,60%' \
-  --bind "ctrl-w:transform:$me toggle")
+  --bind 'j:down,k:up,q:abort' --bind "i:show-input+unbind($keys)" --bind "/:show-input+unbind($keys)" \
+  --bind "esc:transform:$me esc" --bind "ctrl-s:transform:$me scope ${session@Q}" --bind "ctrl-w:transform:$me toggle")
 [[ -n $pick ]] && tmux switch-client -t "${pick%%$'\t'*}"
 exit 0
