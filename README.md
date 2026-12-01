@@ -20,8 +20,7 @@ work with Claude panes.
   with a live preview.
 - A desktop notification (`notify-send`) when Claude needs input in a pane you
   don't look at: the terminal isn't focused, or it shows another window.
-  `prefix A` then `n` turns it on or off. On GNOME a click on it brings up
-  the terminal (Alacritty by default); `prefix A j` then goes to the pane.
+  `prefix A` then `n` turns it on or off.
 
 It never types into a pane.
 
@@ -117,7 +116,6 @@ rename the window yourself, it stays that way. To hand it back to Claude:
 | `@bird_claude_tmux_picker_key` | `C` |
 | `@bird_claude_tmux_sync_title` | `on` |
 | `@bird_claude_tmux_notify` | `on`, `off` stops the desktop notifications; `prefix A n` toggles it at runtime |
-| `@bird_claude_tmux_notify_app` | `Alacritty`, the desktop file (without `.desktop`) that a click on a notification brings up, such as `kitty` or `org.gnome.Ptyxis` |
 | `@bird_claude_tmux_status_icon` | `󰚩` (Nerd Font robot, U+F06A9), the icon on the session segment |
 | `@bird_claude_tmux_color_icon` | `black`, the colour of that icon |
 | `@bird_claude_tmux_status_text` | `claude`, the text of the session segment |

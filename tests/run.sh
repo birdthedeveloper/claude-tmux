@@ -199,7 +199,7 @@ tm new-window -d -t t:1 -n beta "$claude"
 notes() { cat "$tmp/notify.log" 2>/dev/null; }
 rm -f "$tmp/notify.log"
 ev %0 PermissionRequest '"tool_name":"Bash"'
-assert "needs-input nobody looks at notifies, a click opens Alacritty" test "$(notes)" = "-a|Claude Code|-h|string:desktop-entry:Alacritty|Claude needs input|t:$(tm display -p -t t:0 '#{window_name}')|"
+assert "needs-input nobody looks at notifies" test "$(notes)" = "-a|Claude Code|Claude needs input|t:$(tm display -p -t t:0 '#{window_name}')|"
 ev %0 Notification '"notification_type":"permission_prompt"'
 assert "the same block notifies once" test "$(notes | wc -l)" = 1
 ev %0 Stop
@@ -212,9 +212,8 @@ rm -f "$tmp/notify.log"
 ev %0 UserPromptSubmit
 ev %0 PermissionRequest '"tool_name":"Bash"'
 assert "no notification for the pane you look at" test -z "$(notes)"
-tm set -g @bird_claude_tmux_notify_app kitty
 ev %1 PermissionRequest '"tool_name":"Bash"'
-assert "a pane in another window notifies, with the set app" test "$(notes)" = "-a|Claude Code|-h|string:desktop-entry:kitty|Claude needs input|t:beta|"
+assert "a pane in another window notifies" test "$(notes)" = "-a|Claude Code|Claude needs input|t:beta|"
 assert "notify defaults to on" test "$(tm show -gv @bird_claude_tmux_notify)" = on
 # Runs what prefix A n is bound to.
 key_n() { tm list-keys -T bird_claude_tmux n | sed 's/^bind-key *-T bird_claude_tmux *n *//' >"$tmp/key.conf"; tm source-file "$tmp/key.conf"; }

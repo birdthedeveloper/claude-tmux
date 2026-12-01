@@ -16,7 +16,6 @@ default ${o}_key A
 default ${o}_picker_key C
 default ${o}_sync_title on
 default ${o}_notify on
-default ${o}_notify_app Alacritty
 default ${o}_color_icon black
 # Nerd Font robot (nf-md-robot, U+F06A9), only on the status segment.
 default ${o}_status_icon $'\U000F06A9'

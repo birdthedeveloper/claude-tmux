@@ -81,9 +81,5 @@ esac
 # Compare-and-set in the server: right tty, newer than the last write, pending rule.
 where=$(tmux if -t "$p" -F "#{&&:#{==:#{pane_tty},/dev/$tty},#{&&:#{e|<:#{?#{${o}_ts},#{${o}_ts},0},$ts},$cond}}" \
   "set -p -t $p ${o}_ts $ts ; $cmd")
-if [[ -n $where ]]; then
-  # The desktop-entry hint makes a click bring up that app (GNOME).
-  app=$(tmux show -gqv ${o}_notify_app)
-  notify-send -a 'Claude Code' ${app:+-h "string:desktop-entry:$app"} 'Claude needs input' "$where"
-fi
+[[ -n $where ]] && notify-send -a 'Claude Code' 'Claude needs input' "$where"
 exit 0
