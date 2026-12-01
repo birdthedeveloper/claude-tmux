@@ -18,6 +18,8 @@ work with Claude panes.
   yourself.
 - Jump to the next pane that needs you, and a fuzzy picker of all Claude panes
   with a live preview.
+- A desktop notification (`notify-send`) when Claude needs input in a pane you
+  don't look at: the terminal isn't focused, or it shows another window.
 
 It never types into a pane.
 
@@ -29,6 +31,7 @@ plugin, which ships the hooks that report Claude's state. Install both.
 - tmux 3.2 or newer (3.8 for the floating fork)
 - bash 5 or newer, jq
 - fzf for the picker (tested with 0.75)
+- notify-send for the notifications (optional; without it there are none)
 - a Nerd Font for the round edge of the status-right segment
 
 ## Install
