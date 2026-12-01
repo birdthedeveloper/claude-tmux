@@ -29,11 +29,11 @@ looking() {
   return 1
 }
 
-# Unless you look at the pane: on the switch to needs-input, tmux prints where it is, for notify-send.
+# Unless you look at the pane or notify is off: on the switch to needs-input, tmux prints where it is, for notify-send.
 blocked() {
   command -v notify-send >/dev/null || return 0
   looking && return 0
-  printf "if -t %s -F '#{!=:#{%s_state},needs-input}' \"display -p -t %s '#{session_name}:#{window_name}'\" ; " "$p" "$o" "$p"
+  printf "if -t %s -F '#{&&:#{!=:#{%s_notify},off},#{!=:#{%s_state},needs-input}}' \"display -p -t %s '#{session_name}:#{window_name}'\" ; " "$p" "$o" "$o" "$p"
 }
 
 cond=1
@@ -81,5 +81,9 @@ esac
 # Compare-and-set in the server: right tty, newer than the last write, pending rule.
 where=$(tmux if -t "$p" -F "#{&&:#{==:#{pane_tty},/dev/$tty},#{&&:#{e|<:#{?#{${o}_ts},#{${o}_ts},0},$ts},$cond}}" \
   "set -p -t $p ${o}_ts $ts ; $cmd")
-[[ -n $where ]] && notify-send -a 'Claude Code' 'Claude needs input' "$where"
+if [[ -n $where ]]; then
+  # The desktop-entry hint makes a click bring up that app (GNOME).
+  app=$(tmux show -gqv ${o}_notify_app)
+  notify-send -a 'Claude Code' ${app:+-h "string:desktop-entry:$app"} 'Claude needs input' "$where"
+fi
 exit 0
