@@ -18,8 +18,6 @@ work with Claude panes.
   yourself.
 - Jump to the next pane that needs you, and a fuzzy picker of all Claude panes
   with a live preview.
-- Claude can open a pane that runs a command (a dev server, a watcher, a
-  REPL), read its screen and close it again, without taking your focus.
 
 It never types into a pane.
 
@@ -28,7 +26,7 @@ plugin, which ships the hooks that report Claude's state. Install both.
 
 ## Requirements
 
-- tmux 3.2 or newer (3.8 for floating panes)
+- tmux 3.2 or newer (3.8 for the floating fork)
 - bash 5 or newer, jq
 - fzf for the picker (tested with 0.75)
 - a Nerd Font for the round edge of the status-right segment
@@ -88,30 +86,6 @@ together: `prefix U` for tmux, and
 | `prefix C` | picker of the Claude panes in the current session; `enter` switches, `ctrl-w` toggles the preview between the pane and its whole window |
 
 A fork is named `<window>-fork`, and a fork of a fork keeps one `-fork`.
-
-## Panes for Claude
-
-Ask Claude to run something in a pane ("start the dev server in a pane"), or
-type `/bird-claude-tmux:pane npm run dev`. Put `window` or `float` before the
-command for a new window or a floating pane.
-
-- The first pane opens in a column to the right of Claude's pane, at 40%.
-  Later ones stack in that column, so Claude's pane keeps its size.
-- Your focus stays where it is. If the new pane is out of sight, the status
-  line shows `Claude opened <command> in <session>:<window>` for 4 seconds.
-- The pane starts in Claude's current directory and loads your shell rc files.
-  When the command exits, the pane stays as your shell.
-- Claude can read the screen of a pane it opened, and close it. It can't read
-  or close any other pane.
-- Claude opens a pane only when you ask, or offers one for an interactive
-  command it can't run itself (a login, a REPL).
-
-Each open is a normal Bash permission prompt with the full command. Deny rules
-match the start of a Bash command, which is `pane.sh open ...` here, so
-`Bash(terraform *)` doesn't stop `pane.sh open terraform apply`. Add
-`Bash(*terraform*)` as well if that matters to you.
-
-This part ships with the Claude Code plugin; update it like the hooks.
 
 ## Window names
 
