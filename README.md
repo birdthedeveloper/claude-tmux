@@ -20,6 +20,7 @@ work with Claude panes.
   with a live preview.
 - A desktop notification (`notify-send`) when Claude needs input in a pane you
   don't look at: the terminal isn't focused, or it shows another window.
+  `prefix A` then `n` turns it on or off.
 
 It never types into a pane.
 
@@ -86,6 +87,7 @@ together: `prefix U` for tmux, and
 | `prefix A` then `c` | fork it into a new window next to the current one |
 | `prefix A` then `f` | fork it into a floating pane |
 | `prefix A` then `j` | jump to the next pane that needs you (needs input first, then done); press again for the next one |
+| `prefix A` then `n` | turn the desktop notifications on or off |
 | `prefix C` | picker of the Claude panes of all sessions, keys below |
 
 The picker starts without a search: `j`/`k` move, `enter` switches, `q` or
@@ -113,6 +115,7 @@ rename the window yourself, it stays that way. To hand it back to Claude:
 | `@bird_claude_tmux_key` | `A` |
 | `@bird_claude_tmux_picker_key` | `C` |
 | `@bird_claude_tmux_sync_title` | `on` |
+| `@bird_claude_tmux_notify` | `on`, `off` stops the desktop notifications; `prefix A n` toggles it at runtime |
 | `@bird_claude_tmux_status_icon` | `󰚩` (Nerd Font robot, U+F06A9), the icon on the session segment |
 | `@bird_claude_tmux_color_icon` | `black`, the colour of that icon |
 | `@bird_claude_tmux_status_text` | `claude`, the text of the session segment |

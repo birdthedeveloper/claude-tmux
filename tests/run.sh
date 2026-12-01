@@ -214,6 +214,18 @@ ev %0 PermissionRequest '"tool_name":"Bash"'
 assert "no notification for the pane you look at" test -z "$(notes)"
 ev %1 PermissionRequest '"tool_name":"Bash"'
 assert "a pane in another window notifies" test "$(notes)" = "-a|Claude Code|Claude needs input|t:beta|"
+assert "notify defaults to on" test "$(tm show -gv @bird_claude_tmux_notify)" = on
+# Runs what prefix A n is bound to.
+key_n() { tm list-keys -T bird_claude_tmux n | sed 's/^bind-key *-T bird_claude_tmux *n *//' >"$tmp/key.conf"; tm source-file "$tmp/key.conf"; }
+key_n
+assert "prefix A n turns notify off" test "$(tm show -gv @bird_claude_tmux_notify)" = off
+rm -f "$tmp/notify.log"
+ev %1 UserPromptSubmit
+ev %1 PermissionRequest '"tool_name":"Bash"'
+assert "with notify off nothing is sent" test -z "$(notes)"
+expect "with notify off the state still changes" t:1 " N"
+key_n
+assert "prefix A n turns it on again" test "$(tm show -gv @bird_claude_tmux_notify)" = on
 detach
 
 echo "# ordering"

@@ -29,11 +29,11 @@ looking() {
   return 1
 }
 
-# Unless you look at the pane: on the switch to needs-input, tmux prints where it is, for notify-send.
+# Unless you look at the pane or notify is off: on the switch to needs-input, tmux prints where it is, for notify-send.
 blocked() {
   command -v notify-send >/dev/null || return 0
   looking && return 0
-  printf "if -t %s -F '#{!=:#{%s_state},needs-input}' \"display -p -t %s '#{session_name}:#{window_name}'\" ; " "$p" "$o" "$p"
+  printf "if -t %s -F '#{&&:#{!=:#{%s_notify},off},#{!=:#{%s_state},needs-input}}' \"display -p -t %s '#{session_name}:#{window_name}'\" ; " "$p" "$o" "$o" "$p"
 }
 
 cond=1
