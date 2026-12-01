@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests on a private tmux server with fake Claude processes; usage: tests/run.sh
 set -u
+shopt -s extglob
 root=$(cd "$(dirname "$0")/.." && pwd)
 sock=bird_claude_tmux_test
 tmp=$(mktemp -d)
@@ -33,7 +34,7 @@ expect() {
   local name=$1 target=$2 want=$3 got
   for _ in {1..50}; do
     got=$(tm display -p -t "$target" '#{E:@bird_claude_tmux_window_icon}')
-    [[ -n ${4:-} ]] || got=$(sed 's/#\[[^]]*\]//g' <<<"$got")
+    [[ -n ${4:-} ]] || got=${got//\#\[*([^]])\]/}
     [[ $got == "$want" ]] && { echo "ok   $name"; return; }
     sleep 0.02
   done
@@ -313,7 +314,7 @@ assert "outside tmux it exits 0 silently" test "$?:$out" = "0:"
 
 echo "# plugin load"
 setup glyphs
-for s in idle working needs_input done; do
+for s in idle working needs_input 'done'; do
   assert "default $s icon is a dot" test "$(tm show -gv @bird_claude_tmux_icon_$s)" = ●
 done
 assert "default status icon is the robot" test "$(tm show -gv @bird_claude_tmux_status_icon)" = $'\U000F06A9'
@@ -494,8 +495,8 @@ assert "each gets its share of the preview" test "$(wc -l <<<"$win")" = 10
 assert "showing the bottom of its screen" test "$(grep -c '^100$' <<<"$win")" = 2
 assert "ctrl-w switches the preview to the window" test "$(FZF_PREVIEW_LABEL=' pane ' picker toggle)" = 'change-preview-label( window )+refresh-preview'
 assert "and back to the pane" test "$(FZF_PREVIEW_LABEL=' window ' picker toggle)" = 'change-preview-label( pane )+refresh-preview'
-assert "ctrl-s narrows the list to the session" test "$(FZF_LIST_LABEL=' all sessions ' picker scope '$0')" = "change-list-label( this session )+reload($root/scripts/picker.sh rows '\$0')"
-assert "and widens it again" test "$(FZF_LIST_LABEL=' this session ' picker scope '$0')" = "change-list-label( all sessions )+reload($root/scripts/picker.sh rows all)"
+assert "ctrl-s narrows the list to the session" test "$(FZF_LIST_LABEL=' all sessions ' picker scope "\$0")" = "change-list-label( this session )+reload($root/scripts/picker.sh rows '\$0')"
+assert "and widens it again" test "$(FZF_LIST_LABEL=' this session ' picker scope "\$0")" = "change-list-label( all sessions )+reload($root/scripts/picker.sh rows all)"
 assert "esc leaves the search and gives back the vim keys" test "$(FZF_INPUT_STATE=enabled picker esc)" = 'hide-input+rebind(j,k,q,i,/)'
 assert "esc outside the search quits" test "$(FZF_INPUT_STATE=hidden picker esc)" = abort
 attach
