@@ -29,6 +29,13 @@ looking() {
   return 1
 }
 
+# Unless you look at the pane: on the switch to needs-input, tmux prints where it is, for notify-send.
+blocked() {
+  command -v notify-send >/dev/null || return 0
+  looking && return 0
+  printf "if -t %s -F '#{!=:#{%s_state},needs-input}' \"display -p -t %s '#{session_name}:#{window_name}'\" ; " "$p" "$o" "$p"
+}
+
 cond=1
 case $event in
   SessionStart)
@@ -46,11 +53,11 @@ case $event in
   PreToolUse | PermissionRequest)
     [[ -n $tool ]] || exit 0
     [[ $event == PermissionRequest || $tool == AskUserQuestion || $tool == ExitPlanMode ]] || exit 0
-    cmd="set -p -t $p ${o}_state needs-input ; set -p -t $p ${o}_pending $tool"
+    cmd="$(blocked)set -p -t $p ${o}_state needs-input ; set -p -t $p ${o}_pending $tool"
     ;;
   Notification)
     [[ $ntype == permission_prompt || $ntype == elicitation_dialog ]] || exit 0
-    cmd="set -p -t $p ${o}_state needs-input"
+    cmd="$(blocked)set -p -t $p ${o}_state needs-input"
     ;;
   Stop | StopFailure)
     if [[ $event == Stop && $bg == true ]]; then
@@ -72,6 +79,7 @@ esac
 [[ -n $sid && $event != SessionEnd ]] && cmd+=" ; set -p -t $p ${o}_session_id $sid"
 
 # Compare-and-set in the server: right tty, newer than the last write, pending rule.
-tmux if -t "$p" -F "#{&&:#{==:#{pane_tty},/dev/$tty},#{&&:#{e|<:#{?#{${o}_ts},#{${o}_ts},0},$ts},$cond}}" \
-  "set -p -t $p ${o}_ts $ts ; $cmd"
+where=$(tmux if -t "$p" -F "#{&&:#{==:#{pane_tty},/dev/$tty},#{&&:#{e|<:#{?#{${o}_ts},#{${o}_ts},0},$ts},$cond}}" \
+  "set -p -t $p ${o}_ts $ts ; $cmd")
+[[ -n $where ]] && notify-send -a 'Claude Code' 'Claude needs input' "$where"
 exit 0

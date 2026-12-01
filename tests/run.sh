@@ -24,6 +24,11 @@ trap cleanup EXIT
 ln -s "$(command -v sleep)" "$tmp/claude"
 claude="$tmp/claude 1000"
 plain="$(command -v sleep) 1000"
+# A fake notify-send first in PATH, so tests never reach the desktop.
+mkdir "$tmp/bin"
+printf '#!/bin/sh\nprintf "%%s|" "$@" >>"%s/notify.log"; echo >>"%s/notify.log"\n' "$tmp" "$tmp" >"$tmp/bin/notify-send"
+chmod +x "$tmp/bin/notify-send"
+export PATH="$tmp/bin:$PATH"
 
 fail() { echo "FAIL $*"; fails=$((fails + 1)); }
 assert() { local name=$1; shift; if "$@"; then echo "ok   $name"; else fail "$name"; fi; }
@@ -186,6 +191,29 @@ ev %0 Stop
 expect "Stop in the focused pane gives idle" t:0 " I"
 ev %1 Stop
 expect "Stop in a pane you don't look at gives done" t:1 " D"
+detach
+
+echo "# notify-send when blocked"
+setup
+tm new-window -d -t t:1 -n beta "$claude"
+notes() { cat "$tmp/notify.log" 2>/dev/null; }
+rm -f "$tmp/notify.log"
+ev %0 PermissionRequest '"tool_name":"Bash"'
+assert "needs-input nobody looks at notifies" test "$(notes)" = "-a|Claude Code|Claude needs input|t:$(tm display -p -t t:0 '#{window_name}')|"
+ev %0 Notification '"notification_type":"permission_prompt"'
+assert "the same block notifies once" test "$(notes | wc -l)" = 1
+ev %0 Stop
+ev %0 UserPromptSubmit
+assert "done and working don't notify" test "$(notes | wc -l)" = 1
+ev %0 PreToolUse '"tool_name":"AskUserQuestion"'
+assert "the next block notifies again" test "$(notes | wc -l)" = 2
+attach
+rm -f "$tmp/notify.log"
+ev %0 UserPromptSubmit
+ev %0 PermissionRequest '"tool_name":"Bash"'
+assert "no notification for the pane you look at" test -z "$(notes)"
+ev %1 PermissionRequest '"tool_name":"Bash"'
+assert "a pane in another window notifies" test "$(notes)" = "-a|Claude Code|Claude needs input|t:beta|"
 detach
 
 echo "# ordering"
