@@ -24,11 +24,6 @@ trap cleanup EXIT
 ln -s "$(command -v sleep)" "$tmp/claude"
 claude="$tmp/claude 1000"
 plain="$(command -v sleep) 1000"
-# A fake notify-send first in PATH, so tests never reach the desktop.
-mkdir "$tmp/bin"
-printf '#!/bin/sh\nprintf "%%s|" "$@" >>"%s/notify.log"; echo >>"%s/notify.log"\n' "$tmp" "$tmp" >"$tmp/bin/notify-send"
-chmod +x "$tmp/bin/notify-send"
-export PATH="$tmp/bin:$PATH"
 
 fail() { echo "FAIL $*"; fails=$((fails + 1)); }
 assert() { local name=$1; shift; if "$@"; then echo "ok   $name"; else fail "$name"; fi; }
@@ -193,36 +188,44 @@ ev %1 Stop
 expect "Stop in a pane you don't look at gives done" t:1 " D"
 detach
 
-echo "# notify-send when blocked"
+echo "# title and bell when blocked"
 setup
 tm new-window -d -t t:1 -n beta "$claude"
-notes() { cat "$tmp/notify.log" 2>/dev/null; }
-rm -f "$tmp/notify.log"
-ev %0 PermissionRequest '"tool_name":"Bash"'
-assert "needs-input nobody looks at notifies" test "$(notes)" = "-a|Claude Code|Claude needs input|t:$(tm display -p -t t:0 '#{window_name}')|"
-ev %0 Notification '"notification_type":"permission_prompt"'
-assert "the same block notifies once" test "$(notes | wc -l)" = 1
-ev %0 Stop
-ev %0 UserPromptSubmit
-assert "done and working don't notify" test "$(notes | wc -l)" = 1
-ev %0 PreToolUse '"tool_name":"AskUserQuestion"'
-assert "the next block notifies again" test "$(notes | wc -l)" = 2
-attach
-rm -f "$tmp/notify.log"
-ev %0 UserPromptSubmit
-ev %0 PermissionRequest '"tool_name":"Bash"'
-assert "no notification for the pane you look at" test -z "$(notes)"
 ev %1 PermissionRequest '"tool_name":"Bash"'
-assert "a pane in another window notifies" test "$(notes)" = "-a|Claude Code|Claude needs input|t:beta|"
+expect "without a client the state still changes" t:1 " N"
+attach
+# Waits up to 1 s until the client got $2 titles plus bell for window $3 (default beta).
+bells() {
+  local name=$1 want=$2 got
+  for _ in {1..50}; do
+    got=$(grep -aoF $'\e]2;Claude needs input: t:'"${3:-beta}"$'\e\\\a' "$tmp/client.log" | wc -l)
+    [[ $got == "$want" ]] && { echo "ok   $name"; return; }
+    sleep 0.02
+  done
+  fail "$name: want $want got $got"
+}
+ev %1 UserPromptSubmit
+ev %1 PermissionRequest '"tool_name":"Bash"'
+bells "a pane in another window sets the title and rings the terminal" 1
+ev %1 Notification '"notification_type":"permission_prompt"'
+ev %1 Stop
+ev %1 UserPromptSubmit
+sleep 0.2
+bells "the same block rings once, done and working don't ring" 1
+ev %1 PreToolUse '"tool_name":"AskUserQuestion"'
+bells "the next block rings again" 2
+ev %0 PermissionRequest '"tool_name":"Bash"'
+sleep 0.2
+bells "no bell for the pane you look at" 0 "$(tm display -p -t t:0 '#{window_name}')"
 assert "notify defaults to on" test "$(tm show -gv @bird_claude_tmux_notify)" = on
 # Runs what prefix A n is bound to.
 key_n() { tm list-keys -T bird_claude_tmux n | sed 's/^bind-key *-T bird_claude_tmux *n *//' >"$tmp/key.conf"; tm source-file "$tmp/key.conf"; }
 key_n
 assert "prefix A n turns notify off" test "$(tm show -gv @bird_claude_tmux_notify)" = off
-rm -f "$tmp/notify.log"
 ev %1 UserPromptSubmit
 ev %1 PermissionRequest '"tool_name":"Bash"'
-assert "with notify off nothing is sent" test -z "$(notes)"
+sleep 0.2
+bells "with notify off nothing is sent" 2
 expect "with notify off the state still changes" t:1 " N"
 key_n
 assert "prefix A n turns it on again" test "$(tm show -gv @bird_claude_tmux_notify)" = on

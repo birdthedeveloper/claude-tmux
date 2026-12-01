@@ -68,7 +68,7 @@ tmux bind-key -T bird_claude_tmux '|' run-shell -b "'$dir/scripts/fork.sh' split
 tmux bind-key -T bird_claude_tmux c run-shell -b "'$dir/scripts/fork.sh' window '#{pane_id}' '#{client_name}'"
 tmux bind-key -T bird_claude_tmux f run-shell -b "'$dir/scripts/fork.sh' float '#{pane_id}' '#{client_name}'"
 tmux bind-key -T bird_claude_tmux j run-shell -b "'$dir/scripts/jump.sh' '#{pane_id}' '#{client_name}'"
-# Toggles the notify-send notifications; unset counts as on.
+# Toggles the bell notifications; unset counts as on.
 tmux bind-key -T bird_claude_tmux n if -F "#{==:#{${o}_notify},off}" \
   "set -g ${o}_notify on ; display 'Claude notifications on'" \
   "set -g ${o}_notify off ; display 'Claude notifications off'"

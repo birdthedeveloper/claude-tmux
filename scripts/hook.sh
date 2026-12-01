@@ -29,9 +29,8 @@ looking() {
   return 1
 }
 
-# Unless you look at the pane or notify is off: on the switch to needs-input, tmux prints where it is, for notify-send.
+# Unless you look at the pane or notify is off: on the switch to needs-input, tmux prints where it is, for the bell.
 blocked() {
-  command -v notify-send >/dev/null || return 0
   looking && return 0
   printf "if -t %s -F '#{&&:#{!=:#{%s_notify},off},#{!=:#{%s_state},needs-input}}' \"display -p -t %s '#{session_name}:#{window_name}'\" ; " "$p" "$o" "$o" "$p"
 }
@@ -81,5 +80,8 @@ esac
 # Compare-and-set in the server: right tty, newer than the last write, pending rule.
 where=$(tmux if -t "$p" -F "#{&&:#{==:#{pane_tty},/dev/$tty},#{&&:#{e|<:#{?#{${o}_ts},#{${o}_ts},0},$ts},$cond}}" \
   "set -p -t $p ${o}_ts $ts ; $cmd")
-[[ -n $where ]] && notify-send -a 'Claude Code' 'Claude needs input' "$where"
+# Title and bell to each client's terminal, not a pane; an unfocused terminal asks the desktop for attention.
+[[ -n $where ]] && for t in $(tmux list-clients -F '#{client_tty}'); do
+  printf '\e]2;Claude needs input: %s\e\\\a' "${where//[[:cntrl:]]/}" >"$t"
+done
 exit 0
