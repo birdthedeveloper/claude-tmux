@@ -34,12 +34,14 @@ tmux set -g ${o}_window_icon "$(branch needs-input)$(branch 'done')$(branch work
 
 # Status-right segment for the current session; hidden without Claude, coloured by the most urgent state.
 session="#{W:$states}"
+# Nerd Font bell (U+F009A) while done notifications are on, crossed bell (U+F009B) while off.
+bell="#{?#{==:#{${o}_notify},off},"$'\U000F009B'","$'\U000F009A'"}"
 # Like catppuccin's modules: round left cap, robot icon on the state's colour, then the text part.
 # E: lets options be formats such as '#{@thm_crust}'; their commas only appear after expansion.
 paint() {
   local c=${colour[$1]}
-  printf '#[fg=%s]#[bg=default]\xee\x82\xb6#[fg=#{E:%s_color_icon}]#[bg=%s]#{%s_status_icon} #[#{E:%s_status_text_style}] #{%s_status_text} #[default] ' \
-    "$c" "$o" "$c" "$o" "$o" "$o"
+  printf '#[fg=%s]#[bg=default]\xee\x82\xb6#[fg=#{E:%s_color_icon}]#[bg=%s]#{%s_status_icon} #[#{E:%s_status_text_style}] #{%s_status_text} %s #[default] ' \
+    "$c" "$o" "$c" "$o" "$o" "$o" "$bell"
 }
 pick() { printf '#{?#{m:*%s*,%s},%s,' "$1" "$session" "$(paint "$1")"; }
 tmux set -g ${o}_status "#{?$session,$(pick needs-input)$(pick 'done')$(pick working)$(paint idle)}}},}"
@@ -68,10 +70,10 @@ tmux bind-key -T bird_claude_tmux '|' run-shell -b "'$dir/scripts/fork.sh' split
 tmux bind-key -T bird_claude_tmux c run-shell -b "'$dir/scripts/fork.sh' window '#{pane_id}' '#{client_name}'"
 tmux bind-key -T bird_claude_tmux f run-shell -b "'$dir/scripts/fork.sh' float '#{pane_id}' '#{client_name}'"
 tmux bind-key -T bird_claude_tmux j run-shell -b "'$dir/scripts/jump.sh' '#{pane_id}' '#{client_name}'"
-# Toggles the bell notifications; unset counts as on.
+# Toggles the bell when Claude finishes; unset counts as on.
 tmux bind-key -T bird_claude_tmux n if -F "#{==:#{${o}_notify},off}" \
-  "set -g ${o}_notify on ; display 'Claude notifications on'" \
-  "set -g ${o}_notify off ; display 'Claude notifications off'"
+  "set -g ${o}_notify on ; display 'Claude done notifications on'" \
+  "set -g ${o}_notify off ; display 'Claude done notifications off'"
 
 # Picker of all Claude panes.
 tmux bind-key "$(tmux show -gv ${o}_picker_key)" display-popup -E -w 90% -h 80% "'$dir/scripts/picker.sh'"

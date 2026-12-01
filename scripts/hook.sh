@@ -29,11 +29,13 @@ looking() {
   return 1
 }
 
-# Unless you look at the pane or notify is off: on the switch to needs-input, tmux prints where it is, for the bell.
-blocked() {
-  looking && return 0
-  printf "if -t %s -F '#{&&:#{!=:#{%s_notify},off},#{!=:#{%s_state},needs-input}}' \"display -p -t %s '#{session_name}:#{window_name}'\" ; " "$p" "$o" "$o" "$p"
+# On the switch to state $1 and if tmux condition $3 holds, tmux prints title $2 with where the pane is, for the bell.
+ring() {
+  printf "if -t %s -F '#{&&:%s,#{!=:#{%s_state},%s}}' \"display -p -t %s '%s: #{session_name}:#{window_name}'\" ; " "$p" "${3:-1}" "$o" "$1" "$p" "$2"
 }
+
+# Always, unless you look at the pane.
+blocked() { looking || ring needs-input 'Claude needs input'; }
 
 cond=1
 case $event in
@@ -59,14 +61,16 @@ case $event in
     cmd="$(blocked)set -p -t $p ${o}_state needs-input"
     ;;
   Stop | StopFailure)
+    cmd=''
     if [[ $event == Stop && $bg == true ]]; then
       state=working
     elif looking; then
       state=idle
     else
       state='done'
+      cmd=$(ring 'done' 'Claude finished' "#{!=:#{${o}_notify},off}")
     fi
-    cmd="set -p -t $p ${o}_state $state ; set -pu -t $p ${o}_pending"
+    cmd+="set -p -t $p ${o}_state $state ; set -pu -t $p ${o}_pending"
     ;;
   SessionEnd)
     cmd="set -pu -t $p ${o}_state ; set -pu -t $p ${o}_session_id ; set -pu -t $p ${o}_cwd ; set -pu -t $p ${o}_pending"
@@ -82,6 +86,6 @@ where=$(tmux if -t "$p" -F "#{&&:#{==:#{pane_tty},/dev/$tty},#{&&:#{e|<:#{?#{${o
   "set -p -t $p ${o}_ts $ts ; $cmd")
 # Title and bell to each client's terminal, not a pane; an unfocused terminal asks the desktop for attention.
 [[ -n $where ]] && for t in $(tmux list-clients -F '#{client_tty}'); do
-  printf '\e]2;Claude needs input: %s\e\\\a' "${where//[[:cntrl:]]/}" >"$t"
+  printf '\e]2;%s\e\\\a' "${where//[[:cntrl:]]/}" >"$t"
 done
 exit 0
